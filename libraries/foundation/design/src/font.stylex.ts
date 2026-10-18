@@ -9,7 +9,7 @@ const FAMILY = "'Archivo', 'Archivo Fallback', sans-serif";
 // face where one is installed, then Arial Bold.
 const DISPLAY_FAMILY =
   "'Archivo', 'Archivo Display Fallback Condensed', 'Archivo Display Fallback Narrow', 'Archivo Display Fallback', sans-serif";
-// The brand face, for the hero's monumental headline only: Anton, then its metric-matched fallbacks. Material 3 gives the brand role a typeface of its own beside the plain one; here it buys height, since Archivo's narrowest, heaviest cut (62.5%, 900) still sets capitals 24% shorter than Anton's at the same line width, its cap height 0.147 of a line's advance against Anton's 0.194 on the widest headline line.
+// The brand face, for the landing page's monumental headlines only: Anton, then its metric-matched fallbacks. Material 3 gives the brand role a typeface of its own beside the plain one; here it buys height, since Archivo's narrowest, heaviest cut (62.5%, 900) still sets capitals 24% shorter than Anton's at the same line width, its cap height 0.147 of a line's advance against Anton's 0.194 on the widest headline line.
 const BRAND_FAMILY =
   "'Anton', 'Anton Fallback Impact', 'Anton Fallback Narrow', 'Anton Fallback', sans-serif";
 // The brand face's one weight: Anton is drawn in Regular alone.
@@ -38,10 +38,10 @@ const CAP_HEIGHT = '0.686';
  *
  * Body text sets in the body cut in `family`, bold where it needs emphasis; display text in the
  * display cut in `display-family`, whose fallbacks stand in for that cut until Archivo arrives. The
- * hero's headline, alone, sets in the brand face, `brand-family` at `brand-weight`. Display and
- * brand text are set in capitals tracked by `caps-tracking`. Mixed case is not tracked. A mark set
- * beside capitals (an arrow, an icon) stands `cap-height` × 1em tall on the baseline, as tall as
- * they are.
+ * landing page's monumental headlines, alone, set in the brand face, `brand-family` at
+ * `brand-weight`. Display and brand text are set in capitals tracked by `caps-tracking`. Mixed case
+ * is not tracked. A mark set beside capitals (an arrow, an icon) stands `cap-height` × 1em tall on
+ * the baseline, as tall as they are.
  */
 export const font = stylex.defineVars({
   family: FAMILY,

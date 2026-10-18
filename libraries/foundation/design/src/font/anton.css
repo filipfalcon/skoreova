@@ -1,7 +1,7 @@
 /* Anton, the brand face, as Google Fonts serves it (SIL Open Font License 1.1, anton-OFL.txt): one
-   static Regular file per subset, set in the hero's headline alone. The browser fetches a subset's
-   file only when the page draws a character in its range; the values below are checked against
-   the files by src/font.test.ts. */
+   static Regular file per subset, set in the landing page's monumental headlines alone. The browser
+   fetches a subset's file only when the page draws a character in its range; the values below are
+   checked against the files by src/font.test.ts. */
 
 /* latin-ext */
 @font-face {

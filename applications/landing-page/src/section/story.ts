@@ -1,4 +1,5 @@
 import { color } from '@skoreova/design/color.stylex';
+import { font } from '@skoreova/design/font.stylex';
 import { duration, easing } from '@skoreova/design/motion.stylex';
 import { space, type } from '@skoreova/design/scale.stylex';
 import * as stylex from '@stylexjs/stylex';
@@ -22,6 +23,14 @@ import { getStyleXAttributesWith } from '../stylex-attributes';
 
 const HOVER = '@media (hover: hover)';
 const SM = '@media (min-width: 40rem)';
+const MD = '@media (min-width: 48rem)';
+
+// The widest line of the section's two shouts as phones set them, in em, in the brand face with caps tracking: "unstoppable.", 5.8461em, against "Officially" at 4.4068em, "Let’s put" at 3.9237em, "Czechia" at 3.3310em and "on top." at 3.1513em. Rounded up, so the line never overflows.
+const STORY_SHOUT_WIDEST_EM = 5.8461;
+// From md the climax sets on one line, "Let’s put Czechia on top.", 10.9747em, rounded up.
+const STORY_SHOUT_MD_WIDEST_EM = 10.9747;
+// By width, the widest line fills the content column.
+const SHOUT_BY_WIDTH = `calc(100cqi / ${STORY_SHOUT_WIDEST_EM})`;
 
 // A state change: Material 3's short4 on the standard easing.
 const STATE_CHANGE = `${duration.short4} ${easing.standard}`;
@@ -33,6 +42,24 @@ const SMALLEST_TYPE = {
 } as const;
 
 const styles = stylex.create({
+  // The content column, the container the shouts' size reads.
+  column: {
+    containerType: 'inline-size',
+  },
+  // The section's two shouts, one tier: the brand face in capitals at the caps tracking, at the
+  // scale's leading rule, the widest line filling the column. From md the climax's one line fits
+  // too.
+  shout: {
+    fontFamily: font['brand-family'],
+    fontWeight: font['brand-weight'],
+    textTransform: 'uppercase',
+    letterSpacing: font['caps-tracking'],
+    lineHeight: `calc(1em + ${space['2xs']})`,
+    fontSize: {
+      default: SHOUT_BY_WIDTH,
+      [MD]: `min(${SHOUT_BY_WIDTH}, calc(100cqi / ${STORY_SHOUT_MD_WIDEST_EM}))`,
+    },
+  },
   // The section on the surface, its text on-surface; every line, value and label inherits it.
   section: {
     backgroundColor: color.surface,
@@ -120,7 +147,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
         ],
       ),
       h.div(
-        [h.Class(`${container} relative z-10`)],
+        [...getStyleXAttributesWith(h, `${container} relative z-10`, styles.column)],
         [
           // The intro block (kicker → UEFA button) is the section’s phone
           // cover: min-height fills the first viewport (100svh minus the
@@ -142,15 +169,8 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
               h.h2(
                 [h.Class('mt-12 md:mt-16')],
                 [
-                  maskedLine(model, 'story-headline-1', 'Officially', 'text-fluid-6xl-9xl', 0, h),
-                  maskedLine(
-                    model,
-                    'story-headline-2',
-                    'unstoppable.',
-                    'text-fluid-6xl-9xl',
-                    0.12,
-                    h,
-                  ),
+                  maskedLine(model, 'story-headline-1', 'Officially', [styles.shout], 0, h),
+                  maskedLine(model, 'story-headline-2', 'unstoppable.', [styles.shout], 0.12, h),
                 ],
               ),
               // One display sentence instead of paragraphs — the count-up row
@@ -340,8 +360,8 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                   ' on top.',
                 ],
                 // The same tier as OFFICIALLY UNSTOPPABLE — the section’s two
-                // shouts carry equal weight (was one step down at 5xl-8xl).
-                'text-fluid-6xl-9xl',
+                // shouts carry equal weight.
+                [styles.shout],
                 0,
                 h,
               ),

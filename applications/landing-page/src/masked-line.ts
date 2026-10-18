@@ -4,6 +4,7 @@ import type { Html, HtmlBuilder } from 'foldkit/html';
 import type { Message } from './message';
 import type { Model } from './model';
 import { revealClass } from './reveal-class';
+import { type StyleXStyle, getStyleXAttributesWith } from './stylex-attributes';
 
 // One line of a masked display headline: the wrapper clips, the inner span
 // rides up into view when revealed. Spans (not divs) so a headline built
@@ -26,20 +27,39 @@ import { revealClass } from './reveal-class';
 // showed up only once the reveal’s composited layer (which leaks past
 // the overflow clip while the transform animates) handed back to normal
 // painting. That is the "renders, then gets cut" symptom.
+//
+// The setting is either classes, on the `display` cut, or StyleX styles
+// that set the line in full, on neither.
 export const maskedLine = (
   model: Model,
   key: string,
   content: string | ReadonlyArray<Html | string>,
-  classes: string,
+  setting: string | ReadonlyArray<StyleXStyle>,
   delaySeconds: number,
   h: HtmlBuilder<Message>,
-): Html =>
-  h.span(
-    [h.Class(`-mt-[0.25em] block overflow-hidden pt-[0.25em] ${classes}`)],
+): Html => {
+  const [classes, styles] = typeof setting === 'string' ? [setting, []] : ['', setting];
+  return h.span(
+    [
+      ...getStyleXAttributesWith(
+        h,
+        clsx('-mt-[0.25em] block overflow-hidden pt-[0.25em]', classes),
+        ...styles,
+      ),
+    ],
     [
       h.span(
         [
-          h.Class(clsx('display block', classes, revealClass(model, key))),
+          ...getStyleXAttributesWith(
+            h,
+            clsx(
+              typeof setting === 'string' && 'display',
+              'block',
+              classes,
+              revealClass(model, key),
+            ),
+            ...styles,
+          ),
           h.DataAttribute('reveal', 'mask'),
           h.DataAttribute('reveal-key', key),
           h.Style({ '--reveal-delay': `${delaySeconds}s` }),
@@ -48,3 +68,4 @@ export const maskedLine = (
       ),
     ],
   );
+};
