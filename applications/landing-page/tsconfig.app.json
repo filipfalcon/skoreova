@@ -1,10 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts"],
-  "references": [{ "path": "../../libraries/foundation/design" }],
   "compilerOptions": {
-    "outDir": "./tsbuild",
-    "lib": ["esnext", "dom", "dom.iterable"],
-    "types": ["gtag.js"]
-  }
+    "lib": ["es2022", "dom"], // Built-in API checked against Vite's default build target.
+    "module": "preserve", // Imports resolved by Rolldown instead.
+    "types": ["gtag.js"] // Host API checked against the Google tag.
+  },
+  "include": ["src/**/*.ts"]
 }

@@ -1,9 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts"],
-  "references": [],
   "compilerOptions": {
-    "outDir": "./tsbuild",
-    "lib": ["esnext", "dom", "dom.iterable"]
-  }
+    "lib": ["es2022", "dom"], // Built-in API checked against Vite's default build target.
+    "module": "preserve" // Imports resolved by Rolldown instead.
+  },
+  "include": ["src/**/*.ts"]
 }

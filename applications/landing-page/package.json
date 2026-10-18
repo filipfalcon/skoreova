@@ -29,7 +29,7 @@
     "@tailwindcss/vite": "4.3.3",
     "@types/fontkit": "2.0.9",
     "@types/gtag.js": "0.0.20",
-    "@vitest/browser-playwright": "5.0.1",
+    "@vitest/browser-playwright": "5.0.4",
     "fontkit": "2.0.4",
     "happy-dom": "20.10.4",
     "playwright": "1.61.1",

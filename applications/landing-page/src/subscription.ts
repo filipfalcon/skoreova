@@ -2,7 +2,7 @@
 // no-emission DOM effect), the menu's scroll lock, Escape-to-close, the
 // logo's idle cycle, and the reduced-motion preference.
 
-import { Duration, Effect, Option, Schedule, Schema, Stream } from 'effect';
+import { Duration, Effect, Option, Schedule, Schema, Stream, absurd } from 'effect';
 import { Dom, Subscription } from 'foldkit';
 
 import type { Model } from './model';
@@ -217,6 +217,8 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
               afterVisibleSeconds(REST_SECONDS).pipe(Stream.map(reachedTurn)),
               resumed,
             ).pipe(Stream.take(1));
+          default:
+            return absurd(idleState);
         }
       },
     },

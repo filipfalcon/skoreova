@@ -73,7 +73,10 @@ export default defineConfig({
       correctness: 'off',
     },
     rules: {
-      'no-unused-vars': [
+      'eslint/no-fallthrough': 'error',
+      'eslint/no-unreachable': 'error',
+      'eslint/no-unused-labels': 'error',
+      'eslint/no-unused-vars': [
         'error',
         {
           argsIgnorePattern: '^_',
@@ -82,6 +85,7 @@ export default defineConfig({
           destructuredArrayIgnorePattern: '^_',
         },
       ],
+      'typescript/consistent-return': 'error',
       'typescript/no-explicit-any': 'error',
       // src/analytics/start.ts has no exports — it RUNS the tag. Importing it
       // from app code would boot measurement a second time inside the app

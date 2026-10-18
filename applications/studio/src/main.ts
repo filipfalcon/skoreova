@@ -1,4 +1,4 @@
-import { Array, Option, Result, pipe } from 'effect';
+import { Array, Option, Result, absurd, pipe } from 'effect';
 import { DatePicker, Dialog, Tabs } from '@foldkit/ui';
 import type { Runtime } from 'foldkit';
 import { AsyncData, Calendar, Command, Update } from 'foldkit';
@@ -144,6 +144,8 @@ const evolveSection = (
       return modifyFields(model, { editions: f });
     case 'associations':
       return modifyFields(model, { associations: f });
+    default:
+      return absurd(section);
   }
 };
 
