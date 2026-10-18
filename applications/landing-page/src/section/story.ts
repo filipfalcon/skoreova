@@ -1,16 +1,71 @@
+import { color } from '@skoreova/design/color.stylex';
+import { duration, easing } from '@skoreova/design/motion.stylex';
+import { space, type } from '@skoreova/design/scale.stylex';
+import * as stylex from '@stylexjs/stylex';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
 import clsx from 'clsx';
 
 import knightImage from '../assets/knight-mascot.webp';
-import { displayArrowExternal } from '../arrow';
+import { displayArrowExternal, externalArrowIcon } from '../arrow';
 import { container } from '../container';
+import { ctaLink } from '../cta';
+import { cta } from '../cta.stylex';
+import { focusRing } from '../focus-ring';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import { unstoppableProof, youthPhotos } from '../data';
 import type { Message } from '../message';
 import type { Model } from '../model';
+import { getStyleXAttributesWith } from '../stylex-attributes';
+
+const HOVER = '@media (hover: hover)';
+const SM = '@media (min-width: 40rem)';
+
+// A state change: Material 3's short4 on the standard easing.
+const STATE_CHANGE = `${duration.short4} ${easing.standard}`;
+
+// The type floor, step −2, at the scale's leading rule.
+const SMALLEST_TYPE = {
+  fontSize: type['step--2'],
+  lineHeight: `calc(1em + ${space['2xs']})`,
+} as const;
+
+const styles = stylex.create({
+  // The section on the surface, its text on-surface; every line, value and label inherits it.
+  section: {
+    backgroundColor: color.surface,
+    color: color['on-surface'],
+  },
+  // A stat's tick, decorative.
+  tick: {
+    backgroundColor: color['outline-variant'],
+  },
+  // The supporting text: stat labels and photo captions.
+  secondary: {
+    color: color['on-surface-variant'],
+  },
+  // A photo's pyramid level, at the type floor, its sm size unchanged.
+  level: {
+    fontSize: { default: SMALLEST_TYPE.fontSize, [SM]: 'var(--text-xs)' },
+    lineHeight: { default: SMALLEST_TYPE.lineHeight, [SM]: 'var(--text-xs--line-height)' },
+  },
+  // A stat's source link, as the cookie banner's policy link: on-surface-variant under a hairline
+  // underline in primary-container, the label primary-container while hovered or pressed.
+  source: {
+    ...SMALLEST_TYPE,
+    color: {
+      default: color['on-surface-variant'],
+      ':active': color['primary-container'],
+      ':hover': { default: null, [HOVER]: color['primary-container'] },
+    },
+    textDecorationLine: 'underline',
+    textDecorationColor: color['primary-container'],
+    textDecorationThickness: cta['outline-width'],
+    transition: `color ${STATE_CHANGE}`,
+  },
+});
 
 export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
   h.section(
@@ -19,7 +74,10 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
     // by `overflow-x: clip` on <body>, so nothing here needs to clip.
     // Slightly deeper bottom padding than top: the youth strip needs room to
     // exhale before the ink-black competitions section slams in.
-    [h.Id('on-the-rise'), h.Class('relative bg-paper pt-16 pb-20 text-ink md:pt-24 md:pb-32')],
+    [
+      h.Id('on-the-rise'),
+      ...getStyleXAttributesWith(h, 'relative pt-16 pb-20 md:pt-24 md:pb-32', styles.section),
+    ],
     [
       // The armored mascot, md+ only — the original "alive emblem"
       // treatment: a decorative accent anchored to the section’s TOP band
@@ -76,10 +134,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
           h.div(
             [h.Class('flex min-h-[calc(100svh-9rem)] flex-col md:block md:min-h-0')],
             [
-              // `dark: true` on a paper section is deliberate (user call):
-              // 01 opens the page’s numbered run and the pink chip + ink
-              // type reads stronger here than the ink chip variant.
-              kicker(model, '01', 'On the rise', 'paper', '/#on-the-rise', h),
+              kicker(model, '01', 'On the rise', 'ink', '/#on-the-rise', h),
               // Slightly looser rhythm below md (mt-12/mt-10 vs the md
               // mt-16/mt-12 pattern’s phone halves): the cover has vertical
               // room to give, and the extra air shrinks the dead band under
@@ -92,7 +147,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                     model,
                     'story-headline-2',
                     'unstoppable.',
-                    'text-fluid-6xl-9xl text-pink',
+                    'text-fluid-6xl-9xl',
                     0.12,
                     h,
                   ),
@@ -156,28 +211,29 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                       ]),
                     ],
                   ),
-                  h.a(
+                  // self-center: centered on the knight’s axis on phones
+                  // (only the phone layout is flex; md’s block layout
+                  // ignores align-self).
+                  h.div(
+                    [h.Class('mt-6 self-center')],
                     [
-                      h.Href('https://uefa.com/development/womens-football/'),
-                      h.Target('_blank'),
-                      h.Rel('noopener noreferrer'),
-                      // Tighter tracking below md: at 0.2em the label runs
-                      // 352px against the 335px measure at 375 and wraps —
-                      // 0.12em brings it to 321px, one line with air to spare.
-                      // self-center: centered on the knight’s axis on phones
-                      // (only the phone layout is flex; md’s block layout
-                      // ignores align-self).
-                      h.Class(
-                        'mt-6 inline-block self-center border-2 border-ink px-4 py-2 text-xs tracking-[0.12em] uppercase text-ink transition-colors duration-300 hover:bg-ink hover:text-paper sm:px-6 sm:py-3 sm:text-sm md:tracking-[0.2em]',
+                      ctaLink(
+                        h,
+                        {
+                          href: 'https://uefa.com/development/womens-football/',
+                          size: 'small',
+                          variant: 'outlined',
+                          attributes: [h.Target('_blank'), h.Rel('noopener noreferrer')],
+                        },
+                        ['UEFA Women’s Football Strategy', externalArrowIcon],
                       ),
                     ],
-                    ['UEFA Women’s Football Strategy', displayArrowExternal],
                   ),
                 ],
               ),
             ],
           ),
-          // Each stat carries its own short ink tick instead of one heavy
+          // Each stat carries its own short tick instead of one heavy
           // full-width rule — lighter, and the ticks column-align the grid.
           // A plain list, not a <dl>: value-as-term read the pairs backwards
           // (the honors board’s lesson) — spans carry the same formation.
@@ -205,12 +261,14 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                   h.Style({ '--reveal-delay': `${index * 0.15}s` }),
                 ],
                 [
-                  h.div([h.Class('mb-4 h-1 w-12 bg-ink sm:mx-auto md:mx-0')]),
+                  h.div([
+                    ...getStyleXAttributesWith(h, 'mb-4 h-1 w-12 sm:mx-auto md:mx-0', styles.tick),
+                  ]),
                   // Aria-hidden + sr-only twin: mid-animation the visible
                   // text is a rolling intermediate, not the stat.
                   h.span(
                     [
-                      h.Class('display block text-fluid-7xl-8xl text-pink'),
+                      h.Class('display block text-fluid-7xl-8xl'),
                       h.AriaHidden(true),
                       // Values a count-up can’t serve get the slot-machine
                       // scramble instead (motion.ts) — same tempo, so the
@@ -224,13 +282,15 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                   h.span([h.Class('sr-only')], [stat.value]),
                   h.span(
                     [
-                      h.Class(
-                        // The width cap is md-only (max-w-64, not 52: the
-                        // longest label, "World-record women’s football
-                        // crowd", must break at TWO lines there). On phones
-                        // the full measure lets the shorter labels sit on ONE
-                        // line — the cap broke "…through 2030" for no reason.
+                      // The width cap is md-only (max-w-64, not 52: the
+                      // longest label, "World-record women’s football
+                      // crowd", must break at TWO lines there). On phones
+                      // the full measure lets the shorter labels sit on ONE
+                      // line — the cap broke "…through 2030" for no reason.
+                      ...getStyleXAttributesWith(
+                        h,
                         'mt-3 block text-xs leading-relaxed tracking-[0.2em] uppercase md:max-w-64 md:text-sm',
+                        styles.secondary,
                       ),
                     ],
                     [
@@ -243,8 +303,11 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                                 h.Href(stat.source),
                                 h.Target('_blank'),
                                 h.Rel('noopener noreferrer'),
-                                h.Class(
-                                  'mt-2 block w-fit text-[10px] tracking-[0.2em] text-ink/50 uppercase transition-colors duration-300 hover:text-pink sm:mx-auto md:mx-0',
+                                ...getStyleXAttributesWith(
+                                  h,
+                                  'mt-2 block w-fit tracking-[0.2em] uppercase sm:mx-auto md:mx-0',
+                                  focusRing.ring,
+                                  styles.source,
                                 ),
                               ],
                               ['uefa.com', displayArrowExternal],
@@ -256,8 +319,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
               ),
             ),
           ),
-          // The climax stands alone: evidence above, one ambition line with
-          // the pink reserved for the one word that matters, then a display
+          // The climax stands alone: evidence above, one ambition line, then a display
           // subline (same device as the UEFA sentence) handing straight into
           // the faces that could deliver it.
           h.div(
@@ -266,14 +328,14 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
               maskedLine(
                 model,
                 'story-climax',
-                // Phones stack it in three lines with the pink word alone on
+                // Phones stack it in three lines with "Czechia" alone on
                 // the middle one — the hero’s own lockup (DISCOVER / HER GAME
                 // / IN CZECHIA) replayed; the two-line balance-wrap read as
                 // an accident. One line again from md.
                 [
                   'Let’s put ',
                   h.br([h.Class('md:hidden')]),
-                  h.span([h.Class('text-pink')], ['Czechia']),
+                  'Czechia',
                   h.br([h.Class('md:hidden')]),
                   ' on top.',
                 ],
@@ -378,21 +440,22 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                   h.figcaption(
                     [h.Class('mt-3 text-xs leading-relaxed sm:text-sm')],
                     [
-                      // The pyramid-level kicker — full ink, the caption
-                      // fades instead (swapped on the user’s call: the LEVEL
-                      // is the label you scan, the sentence is the detail).
-                      // Still NOT a pink chip: three filled chips at three
-                      // different heights fought the headline’s pink and
-                      // broke the block’s documentary calm.
+                      // The pyramid level is the label you scan, on-surface;
+                      // the sentence is the detail, on-surface-variant.
                       h.span(
                         [
-                          h.Class(
-                            'mb-1 block text-[10px] tracking-[0.2em] text-ink uppercase select-none sm:text-xs',
+                          ...getStyleXAttributesWith(
+                            h,
+                            'mb-1 block tracking-[0.2em] uppercase select-none',
+                            styles.level,
                           ),
                         ],
                         [photo.level],
                       ),
-                      h.span([h.Class('block text-ink/50')], [photo.caption]),
+                      h.span(
+                        [...getStyleXAttributesWith(h, 'block', styles.secondary)],
+                        [photo.caption],
+                      ),
                     ],
                   ),
                 ],

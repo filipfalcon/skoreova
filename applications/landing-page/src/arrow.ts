@@ -3,7 +3,7 @@ import { duration, easing } from '@skoreova/design/motion.stylex';
 import { space } from '@skoreova/design/scale.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { inertHtml as ih } from 'foldkit/html';
-import type { Html } from 'foldkit/html';
+import type { Attribute, Html } from 'foldkit/html';
 
 import { type StyleXStyle, getStyleXAttributesWith } from './stylex-attributes';
 
@@ -173,12 +173,12 @@ export const platformArrow = (knock: StyleXStyle, placement: StyleXStyle = style
 // those sizes). Butt caps, like the menu glyph — hard edges everywhere.
 // `drawn-arrow-external`: the hover contract nudges it along its own
 // diagonal (styles.css).
-export const drawnExternalArrow = (classes: string): Html =>
+const drawnExternal = (placement: ReadonlyArray<Attribute<never>>): Html =>
   ih.svg(
     [
       ih.Xmlns('http://www.w3.org/2000/svg'),
       ih.ViewBox('0 0 24 24'),
-      ih.Class(`drawn-arrow drawn-arrow-external ${classes}`),
+      ...placement,
       ih.Fill('none'),
       ih.Stroke('currentColor'),
       // 3.1, not the computed 3.5 — a diagonal reads optically heavier than
@@ -188,9 +188,19 @@ export const drawnExternalArrow = (classes: string): Html =>
     ],
     [ih.path([ih.D('M2.5 21.5 L21.5 2.5 M10 2.5 H21.5 V14')])],
   );
+export const drawnExternalArrow = (classes: string): Html =>
+  drawnExternal([ih.Class(`drawn-arrow drawn-arrow-external ${classes}`)]);
 // 0.72em — next to the small body type of receipts and handles the shaft
 // then matches the text’s own stroke weight, which is exactly the quiet
 // register these micro-links want.
 export const displayArrowExternal: Html = drawnExternalArrow(
   'ml-[0.22em] inline-block h-[0.72em] w-auto',
+);
+
+/**
+ * The external-link mark as a call to action's icon, one label size square, space 2xs after the
+ * label, like the platform arrow in a call to action.
+ */
+export const externalArrowIcon: Html = drawnExternal(
+  getStyleXAttributesWith(ih, 'drawn-arrow drawn-arrow-external', styles.icon),
 );
