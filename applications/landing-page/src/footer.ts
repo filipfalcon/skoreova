@@ -1,6 +1,7 @@
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
 import { container } from './container';
+import { getStyleXAttributesWith } from './stylex-attributes';
 import type { Message } from './message';
 import { policyRouter } from './route';
 
@@ -17,8 +18,10 @@ export const footerView = (isMenuOpen: boolean, h: HtmlBuilder<Message>): Html =
         [
           // One row from lg, NOT md: four spread items on a 768 measure
           // each wrapped to two lines and the strip read as a broken grid.
-          h.Class(
-            `${container} flex flex-col gap-4 text-xs tracking-[0.2em] uppercase text-paper/60 lg:flex-row lg:items-center lg:justify-between`,
+          ...getStyleXAttributesWith(
+            h,
+            'flex flex-col gap-4 text-xs tracking-[0.2em] uppercase text-paper/60 lg:flex-row lg:items-center lg:justify-between',
+            container.column,
           ),
         ],
         [

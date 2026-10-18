@@ -7,6 +7,7 @@ import domesticDoubleImage from '../assets/domestic-double.jpg';
 import spartaCrestImage from '../assets/sparta-praha.png';
 import { displayArrow, displayArrowSolo } from '../arrow';
 import { container } from '../container';
+import { getStyleXAttributesWith } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
@@ -900,7 +901,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
     [h.Id('meet-our-champion'), h.Class('relative bg-paper py-16 text-ink md:py-24')],
     [
       h.div(
-        [h.Class(`${container} relative z-10`)],
+        [...getStyleXAttributesWith(h, 'relative z-10', container.column)],
         [
           // The head fills the viewport from md up so the menu-jump landing
           // frame is self-contained — without this, the "Season 2025/2026."

@@ -72,7 +72,7 @@ export const menuOverlayView = (model: Model, h: HtmlBuilder<Message>): Html =>
     ],
     [
       h.ul(
-        [h.Class(`${container} flex flex-col`)],
+        [...getStyleXAttributesWith(h, 'flex flex-col', container.column)],
         [
           // The platform CTA opens the list in pink — the destination the
           // menu exists to sell, and the one entry that leaves the site, so
@@ -145,7 +145,7 @@ export const menuOverlayView = (model: Model, h: HtmlBuilder<Message>): Html =>
           // flex-1: the block owns everything from the FOLLOW hairline down
           // to the viewport bottom, so the content inside can center in that
           // whole band instead of hugging the hairline.
-          h.Class(`${container} flex flex-1 flex-col`),
+          ...getStyleXAttributesWith(h, 'flex flex-1 flex-col', container.column),
         ],
         [
           // The hairline sits on this inner box, not the container — the

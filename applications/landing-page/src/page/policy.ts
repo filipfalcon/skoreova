@@ -1,6 +1,7 @@
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
 import { container } from '../container';
+import { getStyleXAttributes } from '../stylex-attributes';
 import type { Message } from '../message';
 import { homeRouter } from '../route';
 
@@ -33,7 +34,7 @@ export const view = (h: HtmlBuilder<Message>): Html =>
     [h.Class('bg-paper pt-28 pb-16 text-ink md:pt-36 md:pb-24')],
     [
       h.div(
-        [h.Class(container)],
+        [...getStyleXAttributes(h, container.column)],
         [
           h.p(
             [h.Class('display inline-block bg-ink px-4 py-2 text-fluid-xl-3xl text-paper')],

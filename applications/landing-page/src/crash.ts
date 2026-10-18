@@ -2,6 +2,7 @@ import type { Runtime } from 'foldkit';
 import type { Document, HtmlBuilder } from 'foldkit/html';
 
 import { container } from './container';
+import { getStyleXAttributes } from './stylex-attributes';
 import type { Message } from './message';
 import type { Model } from './model';
 
@@ -26,7 +27,7 @@ export const crashView = (
     [h.Class('flex min-h-screen items-center bg-ink font-body text-paper antialiased')],
     [
       h.div(
-        [h.Class(container)],
+        [...getStyleXAttributes(h, container.column)],
         [
           h.p(
             [h.Class('display inline-block bg-pink px-4 py-2 text-fluid-xl-3xl text-ink')],

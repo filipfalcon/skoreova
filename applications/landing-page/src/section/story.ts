@@ -1,7 +1,7 @@
 import { color } from '@skoreova/design/color.stylex';
 import { font } from '@skoreova/design/font.stylex';
 import { duration, easing } from '@skoreova/design/motion.stylex';
-import { space, type } from '@skoreova/design/scale.stylex';
+import { grid, space, type } from '@skoreova/design/scale.stylex';
 import * as stylex from '@stylexjs/stylex';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
@@ -10,6 +10,7 @@ import clsx from 'clsx';
 import knightImage from '../assets/knight-mascot.webp';
 import { displayArrowExternal, externalArrowIcon } from '../arrow';
 import { container } from '../container';
+import { column } from '../container.stylex';
 import { ctaLink } from '../cta';
 import { cta } from '../cta.stylex';
 import { focusRing } from '../focus-ring';
@@ -42,6 +43,17 @@ const SMALLEST_TYPE = {
 } as const;
 
 const styles = stylex.create({
+  // The mascot, from md, anchored to the column's right content edge.
+  mascot: {
+    right: { default: null, [MD]: column.rim },
+  },
+  // The photo strip, below md, bleeding across the gutters to the viewport's edges, its photos
+  // padded back in to the column's, and snapping there from sm.
+  strip: {
+    marginInline: { default: column.bleed, [MD]: 0 },
+    paddingInline: { default: grid.gutter, [MD]: 0 },
+    scrollPaddingLeft: { default: null, [SM]: grid.gutter, [MD]: null },
+  },
   // The content column, the container the shouts' size reads.
   column: {
     containerType: 'inline-size',
@@ -118,18 +130,19 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
       // slow idle float.
       h.div(
         [
-          h.Class(
-            // From `xl` up she’s anchored to the CONTAINER’s right rim, not
-            // the viewport’s — on wide screens a viewport anchor left a dead
-            // band between the copy’s measure and her (80rem = the container’s
-            // max-w-7xl, 2.5rem = its px-10).
-            // 26% — trimmed a touch from the original 28% so all three
-            // mascot doodles land on one ~510px cap height at 1280
-            // (the scout grew to meet her; sizes unified, user call).
+          // She’s anchored to the COLUMN’s right rim, not the viewport’s —
+          // on wide screens a viewport anchor left a dead band between the
+          // copy’s measure and her.
+          // 26% — trimmed a touch from the original 28% so all three
+          // mascot doodles land on one ~510px cap height at 1280
+          // (the scout grew to meet her; sizes unified, user call).
+          ...getStyleXAttributesWith(
+            h,
             clsx(
-              'pointer-events-none absolute z-0 hidden select-none md:top-12 md:right-10 md:block md:w-[26%] md:max-w-[340px] xl:right-[calc((100vw-80rem)/2+2.5rem)]',
+              'pointer-events-none absolute z-0 hidden select-none md:top-12 md:block md:w-[26%] md:max-w-[340px]',
               revealClass(model, 'story-mascot'),
             ),
+            styles.mascot,
           ),
           h.DataAttribute('reveal', 'right'),
           h.DataAttribute('reveal-key', 'story-mascot'),
@@ -147,7 +160,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
         ],
       ),
       h.div(
-        [...getStyleXAttributesWith(h, `${container} relative z-10`, styles.column)],
+        [...getStyleXAttributesWith(h, 'relative z-10', container.column, styles.column)],
         [
           // The intro block (kicker → UEFA button) is the section’s phone
           // cover: min-height fills the first viewport (100svh minus the
@@ -408,8 +421,10 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
           // vertically pannable on touch.
           h.div(
             [
-              h.Class(
-                'no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden px-5 sm:scroll-pl-5 md:mx-0 md:mt-10 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0',
+              ...getStyleXAttributesWith(
+                h,
+                'no-scrollbar mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden md:mt-10 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible',
+                styles.strip,
               ),
               // All three photos cascade in together the first time the
               // strip scrolls into view, and STAY revealed — swiping must

@@ -3,6 +3,7 @@ import type { Html, HtmlBuilder } from 'foldkit/html';
 import clsx from 'clsx';
 
 import { container } from '../container';
+import { getStyleXAttributesWith } from '../stylex-attributes';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import type { Message } from '../message';
@@ -129,7 +130,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
     [h.Class('overflow-hidden bg-ink py-20 text-paper md:py-32')],
     [
       h.div(
-        [h.Class(`${container} text-center`)],
+        [...getStyleXAttributesWith(h, 'text-center', container.column)],
         [
           // A 'late' reveal group: the strike and the rebuttal key off THIS
           // wrapper crossing mid-viewport, so they land as one beat no

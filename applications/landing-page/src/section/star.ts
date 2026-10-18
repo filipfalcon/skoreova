@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
 import rancovaImage from '../assets/rancova.webp';
@@ -5,6 +6,8 @@ import clsx from 'clsx';
 
 import { displayArrow, displayArrowSolo } from '../arrow';
 import { container } from '../container';
+import { column } from '../container.stylex';
+import { getStyleXAttributes, getStyleXAttributesWith } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
@@ -12,6 +15,15 @@ import { haulMatches, platformUrl, starStats } from '../data';
 import type { Message } from '../message';
 import type { Model } from '../model';
 import { tabularScore } from './champions';
+
+const MD = '@media (min-width: 48rem)';
+
+const styles = stylex.create({
+  // Below md, across the column's gutters to the viewport's edges.
+  bleed: {
+    marginInline: { default: column.bleed, [MD]: 0 },
+  },
+});
 
 export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
   h.section(
@@ -21,7 +33,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
     ],
     [
       h.div(
-        [h.Class(container)],
+        [...getStyleXAttributes(h, container.column)],
         [
           kicker(model, '05', 'Hail to the queen', 'ink', '/#hail-to-the-queen', h),
           h.h2(
@@ -177,8 +189,8 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                 [
                   h.div(
                     // Full-bleed below md: the bar runs viewport edge to
-                    // edge (-mx-5 cancels the container padding).
-                    [h.Class('-mx-5 flex md:mx-0')],
+                    // edge across the column's gutters.
+                    [...getStyleXAttributesWith(h, 'flex', styles.bleed)],
                     [
                       // THE claim of the section, a full size up. Pink
                       // again since the inverted head (paper name, pink

@@ -1,11 +1,15 @@
 import { Button, Switch } from '@foldkit/ui';
+import * as stylex from '@stylexjs/stylex';
 import clsx from 'clsx';
+import { grid } from '@skoreova/design/scale.stylex';
 import { Option } from 'effect';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
 import landsScoutImage from '../assets/lands-scout.webp';
 import { displayArrow, displayArrowSolo } from '../arrow';
 import { container } from '../container';
+import { column } from '../container.stylex';
+import { getStyleXAttributesWith } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
@@ -17,6 +21,22 @@ import type { Club } from '../data';
 import { Message } from '../message';
 import { MapLeagueRadioGroup } from '../radio-groups';
 import type { Model } from '../model';
+
+const MD = '@media (min-width: 48rem)';
+const LG = '@media (min-width: 64rem)';
+
+const styles = stylex.create({
+  // The scout, from lg, anchored to the column's right content edge.
+  scout: {
+    right: { default: null, [LG]: column.rim },
+  },
+  // The map's pan, below md, bleeding across the gutters to the viewport's edges, the map padded
+  // back in to the column's; from md the plain centred stage.
+  pan: {
+    marginInline: { default: column.bleed, [MD]: 'auto' },
+    paddingInline: { default: grid.gutter, [MD]: 0 },
+  },
+});
 
 // A pin filtered out by the league toggle is hidden outright (display:none
 // on its wrapper — see the pin wrapper below), never removed from the DOM,
@@ -479,14 +499,16 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
       // through the md band.
       h.div(
         [
-          h.Class(
+          ...getStyleXAttributesWith(
+            h,
             // 19% matches the knight’s ~510px CAP HEIGHT at 1280, not her
             // width — the figure is a tall 1:2 portrait, so width parity
             // would still blow her up huge (sizes unified, user call).
             clsx(
-              'pointer-events-none absolute z-0 hidden select-none lg:top-12 lg:right-10 lg:block lg:w-[19%] lg:max-w-[260px] xl:right-[calc((100vw-80rem)/2+2.5rem)]',
+              'pointer-events-none absolute z-0 hidden select-none lg:top-12 lg:block lg:w-[19%] lg:max-w-[260px]',
               revealClass(model, 'clubs-scout'),
             ),
+            styles.scout,
           ),
           h.DataAttribute('reveal', 'right'),
           h.DataAttribute('reveal-key', 'clubs-scout'),
@@ -510,7 +532,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
         ],
       ),
       h.div(
-        [h.Class(`${container} relative z-10`)],
+        [...getStyleXAttributesWith(h, 'relative z-10', container.column)],
         [
           kicker(model, '03', 'Across the lands', 'ink', '/#across-the-lands', h),
           h.h2(
@@ -763,8 +785,10 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
                 // pan retires; from md up the wrapper dissolves back into
                 // the plain centered stage.
                 [
-                  h.Class(
-                    'no-scrollbar -mx-5 mt-4 overflow-x-auto overflow-y-hidden px-5 py-6 sm:py-12 md:mx-auto md:mt-20 md:max-w-5xl md:overflow-visible md:p-0',
+                  ...getStyleXAttributesWith(
+                    h,
+                    'no-scrollbar mt-4 overflow-x-auto overflow-y-hidden py-6 sm:py-12 md:mt-20 md:max-w-5xl md:overflow-visible md:p-0',
+                    styles.pan,
                   ),
                 ],
                 [

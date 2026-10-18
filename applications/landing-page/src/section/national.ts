@@ -1,3 +1,4 @@
+import * as stylex from '@stylexjs/stylex';
 import clsx from 'clsx';
 import type { Html, HtmlBuilder } from 'foldkit/html';
 
@@ -10,12 +11,23 @@ import nationalLineupImage from '../assets/national-lineup.webp';
 import worldCupTrophyMask from '../assets/world-cup-trophy.webp';
 import { displayArrowSolo } from '../arrow';
 import { container } from '../container';
+import { column } from '../container.stylex';
+import { getStyleXAttributesWith } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import { platformUrl } from '../data';
 import type { Message } from '../message';
 import type { Model } from '../model';
+
+const MD = '@media (min-width: 48rem)';
+
+const styles = stylex.create({
+  // A figure anchored, from md, to the column's right content edge.
+  rim: {
+    right: { default: null, [MD]: column.rim },
+  },
+});
 
 // The 2027 World Cup qualifying play-offs — Czechia went through Group B1
 // as runners-up and enters the two-round knockout path (REAL fixtures from
@@ -231,16 +243,18 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
       // 2026-07-15); drop the `hidden` below to bring her back.
       h.div(
         [
-          h.Class(
+          ...getStyleXAttributesWith(
+            h,
             // Full family presence (the knight’s ~510px cap height needs
             // 38% here — the flag owns half the image width), sized so
             // her boots land just above the mascots photo. Only possible
             // because the headline was shortened for her; the md tier is
             // smaller, the 768–1024 squeeze still pinches.
             clsx(
-              'pointer-events-none absolute top-4 right-4 z-0 hidden w-28 select-none sm:w-40 md:top-12 md:right-10 md:w-[30%] md:max-w-[300px] xl:right-[calc((100vw-80rem)/2+2.5rem)] xl:w-[38%] xl:max-w-[460px]',
+              'pointer-events-none absolute top-4 right-4 z-0 hidden w-28 select-none sm:w-40 md:top-12 md:w-[30%] md:max-w-[300px] xl:w-[38%] xl:max-w-[460px]',
               revealClass(model, 'national-lioness'),
             ),
+            styles.rim,
           ),
           h.DataAttribute('reveal', 'right'),
           h.DataAttribute('reveal-key', 'national-lioness'),
@@ -270,7 +284,8 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
       // corner-stamp-sized photo read as clutter on phones.
       h.div(
         [
-          h.Class(
+          ...getStyleXAttributesWith(
+            h,
             // SHIFTED down (same size — resizing was tried and rejected)
             // so from xl the tile’s bottom edge sits on the payoff’s echo
             // line — on the GLYPH baseline, not the line box (the box
@@ -279,9 +294,10 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
             // fluid cap is position-stable from xl, so the rem offset
             // holds at every xl width.
             clsx(
-              'pointer-events-none absolute top-4 right-4 z-0 hidden w-32 select-none sm:w-44 md:top-12 md:right-10 md:block md:w-[32%] md:max-w-[340px] xl:right-[calc((100vw-80rem)/2+2.5rem)] xl:top-[5.4rem] xl:w-[38%] xl:max-w-[460px]',
+              'pointer-events-none absolute top-4 right-4 z-0 hidden w-32 select-none sm:w-44 md:top-12 md:block md:w-[32%] md:max-w-[340px] xl:top-[5.4rem] xl:w-[38%] xl:max-w-[460px]',
               revealClass(model, 'national-mascots'),
             ),
+            styles.rim,
           ),
           h.DataAttribute('reveal', 'up'),
           h.DataAttribute('reveal-key', 'national-mascots'),
@@ -289,7 +305,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
         [matchdayPile(model, 'national-mascots', h)],
       ),
       h.div(
-        [h.Class(`${container} relative z-10`)],
+        [...getStyleXAttributesWith(h, 'relative z-10', container.column)],
         [
           // The head AND the road divider are one 'replay' reveal group
           // (04's lesson: near-fold reveals never fire on their own this

@@ -4,6 +4,7 @@ import clsx from 'clsx';
 
 import { displayArrowExternal } from '../arrow';
 import { container } from '../container';
+import { getStyleXAttributes } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
@@ -16,7 +17,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
     [h.Id('follow'), h.Class('bg-ink py-16 text-paper md:py-24')],
     [
       h.div(
-        [h.Class(container)],
+        [...getStyleXAttributes(h, container.column)],
         [
           kicker(model, '07', 'Week-in-week-out', 'ink', '/#follow', h),
           h.h2(

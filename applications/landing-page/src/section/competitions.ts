@@ -5,6 +5,7 @@ import clsx from 'clsx';
 
 import { displayArrow } from '../arrow';
 import { container } from '../container';
+import { getStyleXAttributesWith } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
@@ -161,7 +162,7 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
         ],
       ),
       h.div(
-        [h.Class(`${container} relative`)],
+        [...getStyleXAttributesWith(h, 'relative', container.column)],
         [
           kicker(model, '02', 'Battling through', 'ink', '/#battling-through', h),
           h.h2(
