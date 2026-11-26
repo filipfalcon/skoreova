@@ -1,4 +1,4 @@
-import foldkitRecommended from '@foldkit/oxlint-plugin/recommended.json' with { type: 'json' };
+import foldkit from '@foldkit/oxlint-plugin';
 import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
@@ -25,7 +25,7 @@ export default defineConfig({
     // rule the plugin ships, on in app code, with the decision-time rule off in
     // entries and the definition rules off in tests, as the plugin intends. It
     // also registers the `foldkit` plugin, so only ours is listed below.
-    extends: [foldkitRecommended],
+    extends: [foldkit.configs.recommended],
     plugins: ['typescript', 'jsdoc'],
     jsPlugins: [{ name: 'skoreova', specifier: './tools/oxlint/plugin.ts' }],
     options: {
@@ -89,7 +89,7 @@ export default defineConfig({
       'typescript/no-explicit-any': 'error',
       // src/analytics/start.ts has no exports — it RUNS the tag. Importing it
       // from app code would boot measurement a second time inside the app
-      // bundle. It reaches the page through the `@inline` marker in index.html.
+      // bundle. The landing page's document inlines it as a classic script.
       'no-restricted-imports': [
         'error',
         {
@@ -97,7 +97,7 @@ export default defineConfig({
             {
               group: ['**/analytics/start', '#analytics/start'],
               message:
-                'analytics/start runs the tag; it is inlined via the @inline marker in index.html. Import from analytics/config, analytics/consent or analytics/gtag instead.',
+                'analytics/start runs the tag; the document of the landing page inlines it. Import from analytics/config, analytics/consent or analytics/gtag instead.',
             },
           ],
         },
@@ -192,12 +192,7 @@ export default defineConfig({
     ignorePatterns: [
       'dist/',
       'node_modules/',
-      'tsbuild/',
       '**/*.d.ts',
-      '**/vite.config.ts',
-      // Sidecar project configs (applications/landing-page/vite.browser.config.ts) are
-      // config files like any other and are exempt on the same grounds.
-      '**/vite.*.config.ts',
       '**/vitest.config.ts',
       '**/*.config.js',
       '**/*.config.mjs',

@@ -19,6 +19,7 @@
     "test:coverage": "vp test run --coverage"
   },
   "devDependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.84",
     "@cloudflare/workers-types": "4.20260702.1",
     "@commitlint/cli": "21.2.1",
     "@commitlint/config-conventional": "21.2.0",
@@ -27,7 +28,7 @@
     "@foldkit/oxlint-plugin": "0.15.4-canary.54f8bcd443b4",
     "@oxlint/plugins": "1.88.0",
     "@types/node": "24.19.2",
-    "alchemy": "2.0.0-beta.80",
+    "alchemy": "2.0.0-beta.84",
     "effect": "4.1.0",
     "effect-oxlint": "0.4.0",
     "typescript": "7.0.2",
@@ -41,6 +42,7 @@
     "@effect/sql-sqlite-do": "4.1.0",
     "@effect/vitest": "4.1.0",
     "@oxlint/plugins": "1.88.0",
+    "effect": "$effect",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.2.0"
   },
   "commitlint": {

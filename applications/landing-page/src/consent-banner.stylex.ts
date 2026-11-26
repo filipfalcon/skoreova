@@ -11,7 +11,7 @@ import { cta } from './cta.stylex';
  * The cookie banner's values, under literal names for the banner's rules in styles.css and its
  * script.
  *
- * The banner is static markup in index.html, bound by the inlined consent script before the app
+ * The banner is static markup in the document, bound by the inlined consent script before the app
  * boots and kept working when it fails to, so it carries no StyleX class names; its rules read
  * these custom properties instead, each one a design token or a value composed of tokens. The
  * banner sets on the header's chrome, so it reads as the bar extended; its actions are the small

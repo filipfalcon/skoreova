@@ -1,5 +1,5 @@
 // The one place a route becomes a page title. The view titles the tab after
-// the runtime boots; the Worker writes the same string into the served HTML,
+// the runtime boots; the server render writes the same string into the served HTML,
 // which is what a crawler reads before it ever executes the app.
 
 import type { AppRoute } from './route';

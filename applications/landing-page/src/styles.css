@@ -854,7 +854,7 @@ body {
   }
 }
 
-/* On phones the consent banner (index.html, outside the app root) drops in
+/* On phones the consent banner (outside the app root) drops in
    full-width under the header and stamps `.has-cookie-banner` plus
    `--cookie-banner-h` on <html>; the hero photo yields by exactly that
    height instead of being covered. Insets, not transform — the layer’s
@@ -1198,10 +1198,10 @@ body {
   }
 }
 
-/* COOKIE CONSENT BANNER. The markup lives at the end of index.html,
+/* COOKIE CONSENT BANNER. The markup lives at the end of the document,
    deliberately outside the Foldkit root (it must survive route changes and
-   a failed app boot), and this stylesheet is a plain <link> in index.html,
-   not part of the app bundle. Every value is a token, read through the
+   a failed app boot), and this stylesheet is inlined into the document, so
+   the banner is styled without the app's script. Every value is a token, read through the
    literal names src/consent-banner.stylex.ts gives them. Nothing here can
    flash unstyled: the banner ships with `hidden` and is only revealed by
    script seconds later. */

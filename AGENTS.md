@@ -13,7 +13,7 @@ TypeScript 7 checks types and nothing else. Every other job has a tool of its ow
 **Decisions behind the values:**
 
 - `lib` matches the runtime, checked rather than assumed: `es2025` for Node.js 24, `es2022` and `dom` for Vite's default build target in the browser. TypeScript checks the API; nothing else can, as Rolldown lowers syntax but never adds API.
-- The Workers (`src/worker.ts` and `src/entry.server.ts` in the landing page and the platform) run in workerd but share their modules with the browser code, so they are checked with the application's `src` against `dom`, and declare the bindings they use themselves rather than taking `@cloudflare/workers-types`.
+- The Workers (`src/entry.server.ts` in the landing page and the platform, and the platform's `src/worker.ts`) run in workerd but share their modules with the browser code, so they are checked with the application's `src` against `dom`, and declare the bindings they use themselves rather than taking `@cloudflare/workers-types`.
 - `target` stays `esnext` in the base. Syntax is lowered by Rolldown, which bundles everything that ships, browser and workerd alike, and Node.js rejects what it cannot parse. TypeScript does not police syntax.
 - `module` is `preserve` wherever a bundler or a loader resolves imports (Rolldown for the applications and the root, Vite for the design library, Alchemy for `alchemy.run.ts`), and `nodenext` only where Node.js resolves them itself: `tools/oxlint` and `libraries/foundation/design/scripts`.
 - `allowImportingTsExtensions` and `.ts` import specifiers belong only to scripts that Node.js runs as-is. Everything bundled imports without an extension.

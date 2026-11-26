@@ -3,7 +3,7 @@ import stylex from '@stylexjs/unplugin';
 import tailwindcss from '@tailwindcss/vite';
 import { statSync } from 'node:fs';
 
-import type { Plugin } from 'vite';
+import type { Plugin, Rollup, ViteDevServer } from 'vite';
 import { build } from 'vite';
 import { defineConfig } from 'vite-plus';
 
@@ -12,10 +12,10 @@ import { defineConfig } from 'vite-plus';
 // src/analytics/start.ts must run BEFORE gtag.js initializes, and it must not
 // wait on the app bundle. Neither of the obvious routes gives both:
 //
-// - `<script type="module" src="./src/analytics/start.ts">` is deferred AND Vite merges
+// - A module script importing src/analytics/start.ts is deferred AND Vite merges
 //   it into the single app chunk, so consent would not register until ~570kB had
 //   downloaded and parsed. Enabling `codeSplitting` does not separate them.
-// - A hand-written inline script in index.html runs at the right moment but is
+// - A hand-written inline script in the document runs at the right moment but is
 //   untyped, unlinted, and cannot share the hostname list with entry.ts — the
 //   duplication that makes a domain change silently disable measurement.
 //
@@ -23,17 +23,10 @@ import { defineConfig } from 'vite-plus';
 // stays a normal typed module under src/; the shipped page gets a blocking
 // inline script with no extra request. `configFile: false` keeps this nested
 // build from re-entering this config.
-// Every module inlined this way. `entry` is the source the placeholder comment
-// in index.html is replaced with; `after` is markup that entry reads at run
-// time, which fixes how early in the document the placeholder may sit.
-const INLINE_ENTRIES: ReadonlyArray<{ entry: string; after?: string }> = [
-  { entry: 'src/analytics/start.ts', after: 'id="cookie-consent"' },
-];
+const CONSENT_ENTRY = 'src/analytics/start.ts';
 
 // Alchemy sets this marker around the vite runs it drives.
 const isUnderAlchemy = process.env['ALCHEMY_CLOUDFLARE_VITE_INJECTED'] === '1';
-
-const placeholderFor = (entry: string): string => `<!-- @inline ${entry} -->`;
 
 // A bundled entry, with each source file it was built from and that file's modification time.
 interface Bundled {
@@ -69,11 +62,15 @@ const bundleEntry = async (root: string, entry: string): Promise<Bundled> => {
   });
   const bundle = Array.isArray(result) ? result[0] : result;
   if (bundle === undefined || !('output' in bundle)) {
-    throw new Error(`inlineConsent: ${entry} produced no output.`);
+    throw new Error(`documentAssets: ${entry} produced no output.`);
   }
   const chunk = bundle.output.find((item) => item.type === 'chunk');
   if (chunk === undefined || !('code' in chunk)) {
-    throw new Error(`inlineConsent: ${entry} produced no chunk.`);
+    throw new Error(`documentAssets: ${entry} produced no chunk.`);
+  }
+  // A literal </script> in the bundle would close the inline script early and spill the remainder into the document as markup.
+  if (/<\/script/i.test(chunk.code)) {
+    throw new Error(`documentAssets: ${entry} contains "</script" and cannot be inlined.`);
   }
   // Virtual modules, \0-prefixed, have no file to change.
   const files = chunk.moduleIds.filter((id) => !id.startsWith('\0'));
@@ -88,192 +85,156 @@ const bundleEntry = async (root: string, entry: string): Promise<Bundled> => {
 const isCurrent = (bundled: Bundled): boolean =>
   [...bundled.sources].every(([file, time]) => modifiedAt(file) === time);
 
-// Cached per entry, and rebuilt only when a file the bundle was built from has changed: in dev the
-// html is transformed on every page load, and a rebuild took 0.6–1.4s of each reload's time to
-// first byte. The bundle's own module list is the invalidation set, so the cache cannot go stale.
-// In a production build this runs exactly once.
-const inlineConsent = (root: string): Plugin => {
-  const bundles = new Map<string, Bundled>();
-  const bundled = async (entry: string): Promise<string> => {
-    const cached = bundles.get(entry);
-    if (cached !== undefined && isCurrent(cached)) return cached.code;
-    const fresh = await bundleEntry(root, entry);
-    bundles.set(entry, fresh);
-    return fresh.code;
-  };
-  return {
-    name: 'skoreova:inline-consent',
-    transformIndexHtml: {
-      order: 'post',
-      handler: async (html: string): Promise<string> => {
-        let out = html;
-        for (const { entry, after } of INLINE_ENTRIES) {
-          const placeholder = placeholderFor(entry);
-          // THROW rather than pass the html through. A missing placeholder used to
-          // be a silent no-op: the build succeeded and the page shipped without
-          // consent defaults or without the banner, with nothing visibly different.
-          // An HTML comment looks deletable and a reflow could break the match, so
-          // the failure has to be loud.
-          //
-          // Both checks read `html`, never the partly-rewritten `out`: an already
-          // inlined bundle carries the selectors it queries as string literals,
-          // which would satisfy a later entry’s `after` from inside a <script>.
-          const occurrences = html.split(placeholder).length - 1;
-          if (occurrences !== 1) {
-            throw new Error(
-              `inlineConsent: expected exactly one ${placeholder} in index.html, found ${occurrences}.`,
-            );
-          }
-          // The bundle is a blocking classic script, so it runs against the
-          // document as parsed so far. Ahead of the markup it queries, every
-          // lookup returns null and the feature is silently absent — the banner
-          // never binds, the page still builds and still boots.
-          if (after !== undefined) {
-            const markupAt = html.indexOf(after);
-            if (markupAt === -1) {
-              throw new Error(
-                `inlineConsent: ${entry} needs ${after} in index.html; it is missing.`,
-              );
-            }
-            if (markupAt > html.indexOf(placeholder)) {
-              throw new Error(
-                `inlineConsent: ${placeholder} precedes ${after} in index.html; ${entry} reads that markup and would find nothing.`,
-              );
-            }
-          }
-          out = out.replace(placeholder, `<script>\n${await bundled(entry)}\n</script>`);
-        }
-        return out;
-      },
-    },
-  };
-};
+const DOCUMENT_ASSETS = 'virtual:skoreova/document-assets';
+const RESOLVED_DOCUMENT_ASSETS = `\0${DOCUMENT_ASSETS}`;
 
-// A <link rel="stylesheet"> is the built page's only render-blocking request: nothing paints until it arrives, a full round trip after the HTML. Replacing the tag with a <style> element holding the emitted CSS removes that request, at the cost of re-sending the CSS with every document instead of caching it separately — the right trade for a single-stylesheet SPA that fetches its document once per session.
-const inlineStylesheet = (): Plugin => ({
-  name: 'skoreova:inline-stylesheet',
-  transformIndexHtml: {
-    order: 'post',
-    handler: (html, { bundle }) => {
-      // Only a build carries a bundle; dev serves the source stylesheet straight from the link tag.
-      if (bundle === undefined) {
-        return html;
-      }
-      const links = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
-      const link = links[0];
-      // More than one stylesheet would mean per-chunk CSS emission has begun; inlining only the first would ship the rest still render-blocking, with nothing visibly different.
-      if (links.length !== 1 || link === undefined) {
-        throw new Error(
-          `inlineStylesheet: expected exactly one stylesheet link in index.html, found ${links.length}.`,
-        );
-      }
-      const href = link.match(/href="\/([^"]+)"/)?.[1];
-      if (href === undefined) {
-        throw new Error(`inlineStylesheet: no root-relative href in ${link}.`);
-      }
-      const asset = bundle[href];
-      if (asset === undefined || asset.type !== 'asset' || typeof asset.source !== 'string') {
-        throw new Error(`inlineStylesheet: ${href} is not a text asset in the bundle.`);
-      }
-      // A literal </style> in the CSS would close the tag early and spill the remainder into the document as markup.
-      if (asset.source.includes('</style>')) {
-        throw new Error(`inlineStylesheet: ${href} contains "</style>" and cannot be inlined.`);
-      }
-      // Nothing references the file once the link is gone, so it stops being emitted.
-      delete bundle[href];
-      return html.replace(link, `<style>\n${asset.source}\n</style>`);
-    },
-  },
-});
+// The one stylesheet, which the client entry imports.
+const STYLESHEET = '/src/styles.css';
 
-// The hero photo is requested by markup the app renders, so the preload scanner never sees it in the HTML and its fetch waits out the full bundle download, parse, and first render. A preload link in the head starts the download at parse time instead, in parallel with the bundle, so the photo is cached by the time the view mounts.
-const preloadHero = (): Plugin => ({
-  name: 'skoreova:preload-hero',
-  transformIndexHtml: {
-    order: 'post',
-    handler: (html, { bundle }) => {
-      // Only a build hashes assets; dev serves the source file the moment the view asks for it.
-      if (bundle === undefined) {
-        return html;
-      }
-      const heroes = Object.values(bundle).filter(
-        (item) =>
-          item.type === 'asset' &&
-          item.originalFileNames.some((name) => name.endsWith('src/assets/hero.webp')),
-      );
-      const hero = heroes[0];
-      if (heroes.length !== 1 || hero === undefined) {
-        throw new Error(
-          `preloadHero: expected exactly one emitted asset from src/assets/hero.webp, found ${heroes.length}.`,
-        );
-      }
-      if (!html.includes('</head>')) {
-        throw new Error('preloadHero: no </head> in index.html to inject the preload before.');
-      }
-      return html.replace(
-        '</head>',
-        `  <link rel="preload" as="image" href="/${hero.fileName}" fetchpriority="high">\n  </head>`,
-      );
-    },
-  },
-});
+const HERO_IMAGE = 'src/assets/hero.webp';
 
 // Archivo's latin file, which every line of the page needs, the above-the-fold intro included. The
 // latin-ext file loads only where a page draws one of its characters.
 const PRELOADED_FONTS: ReadonlyArray<string> = ['archivo-latin.woff2'];
 
-// A preload link starts the font's download as the HTML is parsed, in parallel with the stylesheet and the bundle, so the intro's faces are ready by first paint instead of swapping in mid-ignition on slow connections. The URL is the one the stylesheet's own @font-face asks for, or the preload would not satisfy it and the file would download twice: in a build the hashed asset, in dev the URL the dev server rewrote the stylesheet's url() to.
-const preloadFonts = (): Plugin => ({
-  name: 'skoreova:preload-fonts',
-  transformIndexHtml: {
-    order: 'post',
-    handler: async (html, { bundle, server }) => {
-      if (!html.includes('</head>')) {
-        throw new Error('preloadFonts: no </head> in index.html to inject the preloads before.');
+// What src/document-assets.d.ts declares, apart from the consent script.
+interface DocumentAssets {
+  readonly inlineStylesheets: Readonly<Record<string, string>>;
+  readonly developmentStylesheets: ReadonlyArray<string>;
+  readonly heroImage: string | undefined;
+  readonly fonts: ReadonlyArray<string>;
+}
+
+const NO_DOCUMENT_ASSETS: DocumentAssets = {
+  inlineStylesheets: {},
+  developmentStylesheets: [],
+  heroImage: undefined,
+  fonts: [],
+};
+
+// The client build's stylesheet, hero photo and fonts, under the URLs the build serves them at.
+const builtDocumentAssets = (bundle: Rollup.OutputBundle, base: string): DocumentAssets => {
+  const assets = Object.values(bundle).filter((item) => item.type === 'asset');
+  const emitted = (source: string): string => {
+    const matches = assets.filter((asset) =>
+      asset.originalFileNames.some((name) => name.endsWith(source)),
+    );
+    const asset = matches[0];
+    if (matches.length !== 1 || asset === undefined) {
+      throw new Error(
+        `documentAssets: expected exactly one emitted asset from ${source}, found ${matches.length}.`,
+      );
+    }
+    return `${base}${asset.fileName}`;
+  };
+  const stylesheets = assets.filter((asset) => asset.fileName.endsWith('.css'));
+  // More than one stylesheet would mean per-chunk CSS emission has begun; inlining only the first would ship the rest still render-blocking, with nothing visibly different.
+  if (stylesheets.length !== 1) {
+    throw new Error(
+      `documentAssets: expected exactly one stylesheet, found ${stylesheets.length}.`,
+    );
+  }
+  return {
+    inlineStylesheets: Object.fromEntries(
+      stylesheets.map((stylesheet) => {
+        if (typeof stylesheet.source !== 'string') {
+          throw new Error(`documentAssets: ${stylesheet.fileName} is not a text asset.`);
+        }
+        // A literal </style> in the CSS would close the tag early and spill the remainder into the document as markup.
+        if (stylesheet.source.includes('</style>')) {
+          throw new Error(
+            `documentAssets: ${stylesheet.fileName} contains "</style>" and cannot be inlined.`,
+          );
+        }
+        return [`${base}${stylesheet.fileName}`, stylesheet.source];
+      }),
+    ),
+    developmentStylesheets: [],
+    heroImage: emitted(HERO_IMAGE),
+    fonts: PRELOADED_FONTS.map(emitted),
+  };
+};
+
+// The development server's assets carry no stylesheet, so the document links the source one, and the fonts are preloaded under the URL the server rewrote the stylesheet's url() to.
+const developmentDocumentAssets = async (server: ViteDevServer): Promise<DocumentAssets> => {
+  // `?direct` asks for the stylesheet as CSS, as its link tag does, not as a JS module.
+  const served = await server.transformRequest(`${STYLESHEET}?direct`);
+  return {
+    inlineStylesheets: {},
+    developmentStylesheets: [STYLESHEET],
+    heroImage: `/${HERO_IMAGE}`,
+    fonts: PRELOADED_FONTS.map((font) => {
+      const href = served?.code.match(
+        new RegExp(`url\\(["']?([^"')]*/${font.replace('.', '\\.')})["']?\\)`),
+      )?.[1];
+      if (href === undefined) {
+        throw new Error(`documentAssets: ${STYLESHEET} as served asks for no ${font}.`);
       }
-      const hrefs = await Promise.all(
-        PRELOADED_FONTS.map(async (font) => {
-          if (bundle !== undefined) {
-            const matches = Object.values(bundle).filter(
-              (item) =>
-                item.type === 'asset' && item.originalFileNames.some((name) => name.endsWith(font)),
-            );
-            const asset = matches[0];
-            if (matches.length !== 1 || asset === undefined) {
-              throw new Error(
-                `preloadFonts: expected exactly one emitted asset for ${font}, found ${matches.length}.`,
-              );
-            }
-            return `/${asset.fileName}`;
-          }
-          if (server === undefined) {
-            throw new Error('preloadFonts: neither a bundle nor a dev server to find the font in.');
-          }
-          const stylesheet = html.match(/<link href="(\/[^"]+\.css)" rel="stylesheet"/)?.[1];
-          if (stylesheet === undefined) {
-            throw new Error(
-              'preloadFonts: no stylesheet link in index.html to read the font URL from.',
-            );
-          }
-          // `?direct` asks for the stylesheet as CSS, as its link tag does, not as a JS module.
-          const served = await server.transformRequest(`${stylesheet}?direct`);
-          const href = served?.code.match(
-            new RegExp(`url\\(["']?([^"')]*/${font.replace('.', '\\.')})["']?\\)`),
-          )?.[1];
-          if (href === undefined) {
-            throw new Error(`preloadFonts: ${stylesheet} as served asks for no ${font}.`);
-          }
-          return href;
-        }),
-      );
-      // Font preloads fetch in CORS mode even same-origin; without `crossorigin` the preload's credential mode differs from the stylesheet's own request and the browser downloads the file twice.
-      const links = hrefs.map(
-        (href) => `  <link rel="preload" as="font" type="font/woff2" href="${href}" crossorigin>\n`,
-      );
-      return html.replace('</head>', `${links.join('')}  </head>`);
+      return href;
+    }),
+  };
+};
+
+const documentAssetsModule = (consentScript: string, assets: DocumentAssets): string =>
+  [
+    `export const consentScript = ${JSON.stringify(consentScript)};`,
+    `export const inlineStylesheets = ${JSON.stringify(assets.inlineStylesheets)};`,
+    `export const developmentStylesheets = ${JSON.stringify(assets.developmentStylesheets)};`,
+    `export const heroImage = ${assets.heroImage === undefined ? 'undefined' : JSON.stringify(assets.heroImage)};`,
+    `export const fonts = ${JSON.stringify(assets.fonts)};`,
+  ].join('\n');
+
+/**
+ * Provides `virtual:skoreova/document-assets`, the build-time values src/document.ts places in the
+ * document: the inlined consent script, and the stylesheet, hero photo and fonts of the client
+ * build.
+ *
+ * A production build reads the client build's output, which Foldkit's build completes before the
+ * server build that loads the module; the plugin instance is shared across those environments. The
+ * development server supplies its own URLs, and a test run gets empty values.
+ *
+ * @param root The app's root directory, which the consent entry resolves from.
+ */
+export const documentAssets = (root: string): Plugin => {
+  let consent: Bundled | undefined;
+  let built: DocumentAssets | undefined;
+  let server: ViteDevServer | undefined;
+  return {
+    name: 'skoreova:document-assets',
+    sharedDuringBuild: true,
+    configureServer: (devServer) => {
+      server = devServer;
     },
-  },
-});
+    resolveId: (id) => (id === DOCUMENT_ASSETS ? RESOLVED_DOCUMENT_ASSETS : undefined),
+    writeBundle: {
+      order: 'post',
+      handler(_options, bundle) {
+        if (this.environment.name === 'client') {
+          built = builtDocumentAssets(bundle, this.environment.config.base);
+        }
+      },
+    },
+    async load(id) {
+      if (id !== RESOLVED_DOCUMENT_ASSETS) return undefined;
+      if (isUnderVitest) return documentAssetsModule('', NO_DOCUMENT_ASSETS);
+      // Cached, and rebuilt only when a file the bundle was built from has changed: the development server reloads the module on every such change, and a rebuild takes 0.6–1.4s.
+      if (consent === undefined || !isCurrent(consent)) {
+        consent = await bundleEntry(root, CONSENT_ENTRY);
+      }
+      for (const file of consent.sources.keys()) this.addWatchFile(file);
+      if (this.environment.mode === 'build') {
+        if (built === undefined) {
+          throw new Error('documentAssets: the server build ran before the client build.');
+        }
+        return documentAssetsModule(consent.code, built);
+      }
+      if (server === undefined) {
+        throw new Error('documentAssets: neither a client build nor a dev server to read.');
+      }
+      return documentAssetsModule(consent.code, await developmentDocumentAssets(server));
+    },
+  };
+};
 
 // The Foldkit plugin runs in tests too. It brands view-function identity, and
 // that IS the differ's second axis: an identity mismatch replaces a node where a
@@ -320,27 +281,16 @@ export default defineConfig({
     isUnderVitest ? stylex.rollup(stylexOptions) : stylex.vite(stylexOptions),
     ...tailwindcss(),
     ...foldkit({
-      // A plain `vp dev` renders through the same entry the Worker calls, so
-      // a hydration mismatch shows up while editing rather than after a
-      // deploy. Under `alchemy dev` the `ssr` environment is workerd's, which
-      // the plugin detects: it leaves page requests to the Worker, which
-      // renders through this same entry.
-      ssr: { serverEntry: '/src/entry.server.ts' },
+      // The development server renders pages through the same entry the deployed Worker calls, so a hydration mismatch shows up while editing rather than after a deploy. The build generates that Worker from the entry and prerenders its `prerenderPaths` into static pages.
+      ssr: {
+        serverEntry: '/src/entry.server.ts',
+        clientEntry: '/src/entry.ts',
+        build: { prerender: true },
+      },
     }),
-    inlineConsent(import.meta.dirname),
-    inlineStylesheet(),
-    preloadHero(),
-    preloadFonts(),
+    documentAssets(import.meta.dirname),
     pinAlchemyDevPort(5273),
   ],
-  environments: {
-    // Under `alchemy dev` the Worker's `ssr` environment pre-bundles its dependencies, and a
-    // pre-bundled foldkit never passes through the Foldkit plugin's transform, which is what compiles
-    // the hydration build ID into the framework. That copy has no ID and every render fails with
-    // MissingBuildId. The plugin excludes foldkit from the client's pre-bundling only, so the `ssr`
-    // environment needs the same exclusion here.
-    ssr: { optimizeDeps: { exclude: ['foldkit'] } },
-  },
   optimizeDeps: {
     entries: ['src/entry.ts'],
     // The plugin's per-module transform injects the foldkit/brand import, so the optimizer's crawl never sees it. Left undeclared, the first page load on a cold cache (fresh install, changed lockfile) discovers it, re-optimizes, and reloads the page. effect/http and @effect/platform-browser are imported by foldkit alone, which the plugin keeps out of pre-bundling, so the crawl never reaches them either; served unbundled, each pulled a second copy of effect's modules into the page, 195 requests and 17 MB for effect/http, 166 and 16 MB for @effect/platform-browser. foldkit's other bare imports are the app's own (effect, effect/Function) or never reach the browser. The browser test suite declares both separately in vite.browser.config.ts, which does not inherit this file.

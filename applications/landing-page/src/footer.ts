@@ -30,8 +30,7 @@ export const footerView = (isMenuOpen: boolean, h: ApplicationViewBuilder): Html
             ['Skóreová', h.span([h.Class('text-pink')], ['.'])],
           ),
           h.span([], ['CZECH WOSO UNLOCKED 🇨🇿']),
-          // Reopens the consent banner — index.html owns the handler (the
-          // banner lives outside the app; see the script there).
+          // Reopens the consent banner, whose handler is the inlined consent script outside the app.
           h.a(
             [
               h.Href('#cookie-settings'),

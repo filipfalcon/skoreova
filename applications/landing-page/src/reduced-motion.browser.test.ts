@@ -126,7 +126,7 @@ test('every authored motion stops under reduced motion by its own selector', () 
 });
 
 // A DIFFERENT kind of coupling: the consent banner's close path READS this rule
-// back at runtime. index.html does `getComputedStyle(banner).animationName ===
+// back at runtime. Its script does `getComputedStyle(banner).animationName ===
 // 'none'` and, on a match, hides the element straight away instead of waiting
 // for `animationend`.
 //
@@ -134,13 +134,12 @@ test('every authored motion stops under reduced motion by its own selector', () 
 // against a hang — the backstop above sets 0.01ms rather than `none` precisely so
 // animations still run and still fire their events, so losing this rule would
 // leave the banner closing correctly via the listener. What it protects is a
-// dependency that is invisible from both ends: nothing in index.html points at
+// dependency that is invisible from both ends: nothing in the banner's script points at
 // styles.css, and nothing in styles.css hints that a script parses this value.
 // Delete the rule and the fast branch silently becomes dead code; rename the
 // banner's id and the two drift apart with every test still green.
 //
-// The rule moved 180 lines away from its markup when the banner styles left
-// index.html, which is what made an invisible dependency worth pinning.
+// The rule sits far from its markup, which is what made an invisible dependency worth pinning.
 test('the consent banner opts out by name, keeping its close path reachable', () => {
   const banner = reduceRules().find((rule) => rule.selectorText.includes('#cookie-consent'));
 

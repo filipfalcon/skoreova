@@ -1,5 +1,5 @@
 import * as Alchemy from 'alchemy';
-import * as Cloudflare from 'alchemy/Cloudflare';
+import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as Effect from 'effect/Effect';
 
 export default Alchemy.Stack(
@@ -9,7 +9,17 @@ export default Alchemy.Stack(
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
+    // PRODUCTION KEEPS THE NAMES IT WAS FIRST DEPLOYED UNDER. Alchemy derives
+    // each physical name from a random instance id kept in the state store;
+    // that state was lost to a replaced encryption key, so without these the
+    // next deploy would mint new Workers and a new, empty ticker namespace
+    // beside the live ones. Pinned, `alchemy deploy --adopt` takes the live
+    // resources back. Every other stage keeps the derived names.
+    const stage = yield* Alchemy.Stage;
+    const production = stage === 'production';
+
     const landingPage = yield* Cloudflare.Website.Foldkit('LandingPage', {
+      ...(production ? { name: 'skoreova-landingpage-production-ddjgh75tppmnzfr4' } : {}),
       rootDir: 'applications/landing-page',
       workersDev: {
         enabled: false,
@@ -20,35 +30,10 @@ export default Alchemy.Stack(
         aliases: ['skoreova.cz'],
       },
       dev: { port: 5180, strictPort: true },
-      // Custom Worker entry: a Sentry-wrapped server render, so edge-side
-      // failures get reported too (the browser SDK in entry.ts covers the
-      // client). Builds through the `ssr` Vite environment — see the buildApp
-      // note in applications/landing-page/vite.config.ts.
-      // The Sentry SDK needs AsyncLocalStorage, hence `nodejs_als`.
-      main: 'src/worker.ts',
-      compatibility: {
-        flags: ['nodejs_als'],
-      },
-      // THE LANDING PAGE RENDERS ON THE SERVER, so neither asset default may
-      // stand — the same pair the platform runs, for the same reasons.
-      // `single-page-application` answered every unmatched path with the
-      // un-rendered shell, which is the whole of what server rendering
-      // replaces. `htmlHandling: 'none'` is the other half: without it the
-      // asset layer resolves `/` to `/index.html` on its own and the front
-      // page alone would arrive unrendered — which, on a one-page site, is
-      // the entire point of the change.
-      //
-      // Files still come from the asset layer directly — only requests that
-      // match no file reach the Worker, which is exactly the set of pages.
-      // The one exception is `/index.html`: it is a file, the unrendered
-      // shell the Worker reads through its ASSETS binding, and served as one
-      // it would answer every visitor with an empty page at 200. Routed to
-      // the Worker first, it redirects to `/`; the binding still reads the
-      // file directly.
+      // The Worker is the one Foldkit generates from the server entry. The pages the build prerenders are files the asset layer serves under the default HTML handling; any other path reaches the Worker, which renders it with a 404.
+      // `nosniff` holds the browser to each file's declared Content-Type; the Worker's own responses carry it from the server entry.
       assets: {
-        htmlHandling: 'none',
-        notFoundHandling: 'none',
-        runWorkerFirst: ['/index.html'],
+        headers: '/*\n  X-Content-Type-Options: nosniff\n',
       },
     });
 
@@ -56,9 +41,12 @@ export default Alchemy.Stack(
     // JSON document ('ticker:clubs'). The platform Worker below both
     // refreshes it (daily cron) and serves it (/api/ticker), so reads stay
     // a single KV get per pageview behind the edge cache.
-    const tickerKv = yield* Cloudflare.KV.Namespace('Ticker');
+    const tickerKv = yield* Cloudflare.KV.Namespace('Ticker', {
+      ...(production ? { title: 'Skoreova-Ticker-production-nbtdvvyu6n4ldis4' } : {}),
+    });
 
     const platform = yield* Cloudflare.Website.Foldkit('Platform', {
+      ...(production ? { name: 'skoreova-platform-production-ox5xyvdpj2l7newf' } : {}),
       rootDir: 'applications/platform',
       workersDev: {
         enabled: false,
@@ -101,6 +89,7 @@ export default Alchemy.Stack(
     });
 
     const studio = yield* Cloudflare.Website.Foldkit('Studio', {
+      ...(production ? { name: 'skoreova-studio-production-7yuxc7lrxfr34qfu' } : {}),
       rootDir: 'applications/studio',
       workersDev: {
         enabled: false,

@@ -5,7 +5,7 @@ import { defineRouteUnion, literal, mapTo, oneOf, parseUrlWithFallback, root } f
 // profiles live on the platform now.
 //
 // Policy is the consent banner's "Learn more" target: what the two measurement
-// tools do, in plain words. The banner markup in index.html links it by path.
+// tools do, in plain words. The banner markup links it by path.
 export const AppRoute = defineRouteUnion({
   Home: {},
   Policy: {},

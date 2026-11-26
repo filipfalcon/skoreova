@@ -3,9 +3,9 @@ import { Block, Program, Runtime } from 'foldkit';
 import { beforeAll, beforeEach, expect, test } from 'vite-plus/test';
 import { userEvent } from 'vite-plus/test/browser';
 
-import indexHtml from '../index.html?raw';
 import './consent-banner.stylex';
 import { ctaLink } from './cta';
+import { consentBanner } from './document';
 import './styles.css';
 
 // The cookie banner's actions are static markup styled in styles.css through the literal names of
@@ -110,9 +110,9 @@ beforeAll(async () => {
   document.body.append(rest);
 
   const banner = new DOMParser()
-    .parseFromString(indexHtml, 'text/html')
+    .parseFromString(consentBanner, 'text/html')
     .getElementById('cookie-consent');
-  if (banner === null) throw new Error('index.html holds no cookie banner');
+  if (banner === null) throw new Error('the document holds no cookie banner');
   banner.hidden = false;
   document.body.append(document.adoptNode(banner));
 

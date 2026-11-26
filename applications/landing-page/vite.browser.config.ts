@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { playwright } from 'vite-plus/test/browser-playwright';
 import { defineConfig } from 'vite-plus';
 
-import { stylexOptions } from './vite.config';
+import { documentAssets, stylexOptions } from './vite.config';
 
 // The half of web’s suite that a fake DOM cannot answer for: computed
 // visibility, painted geometry, stroke-dashoffset, IntersectionObserver on an
@@ -27,9 +27,15 @@ import { stylexOptions } from './vite.config';
 // serves the compiled rules to the page, because the tests read the header's
 // computed styles (its CSS-update timer stops with the runner's HTTP server);
 // tailwind because the tests read real stylesheet rules; foldkit because the
-// identity branding must match what a build produces.
+// identity branding must match what a build produces; the document assets
+// because the hydration tests render through the server entry, which imports them.
 export default defineConfig({
-  plugins: [stylex.vite(stylexOptions), ...tailwindcss(), ...foldkit()],
+  plugins: [
+    stylex.vite(stylexOptions),
+    ...tailwindcss(),
+    ...foldkit(),
+    documentAssets(import.meta.dirname),
+  ],
   optimizeDeps: {
     // The optimizer's initial crawl can only find imports that appear in source, and foldkit/brand arrives injected by the plugin's per-module transform instead. Left undeclared, a cold cache (fresh install, changed lockfile) discovers it mid-run and the re-optimization's full-page reload tears down the running suite. effect/http and @effect/platform-browser are imported by foldkit alone, which the plugin keeps out of pre-bundling, so the crawl misses them the same way. The devtools overlay's own imports are declared by the plugin itself since @foldkit/vite-plugin 0.20.1.
     include: ['foldkit/brand', 'effect/http', '@effect/platform-browser'],

@@ -45,14 +45,6 @@ export default defineConfig({
     }),
     pinAlchemyDevPort(5274),
   ],
-  environments: {
-    // Under `alchemy dev` the Worker's `ssr` environment pre-bundles its dependencies, and a
-    // pre-bundled foldkit never passes through the Foldkit plugin's transform, which is what compiles
-    // the hydration build ID into the framework. That copy has no ID and every render fails with
-    // MissingBuildId. The plugin excludes foldkit from the client's pre-bundling only, so the `ssr`
-    // environment needs the same exclusion here.
-    ssr: { optimizeDeps: { exclude: ['foldkit'] } },
-  },
   optimizeDeps: {
     entries: ['src/entry.ts'],
     // The plugin's per-module transform injects the foldkit/brand import, so the optimizer's crawl never sees it. Left undeclared, the first page load on a cold cache (fresh install, changed lockfile) discovers it, re-optimizes, and reloads the page.

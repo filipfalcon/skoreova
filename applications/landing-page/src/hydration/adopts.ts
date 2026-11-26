@@ -10,7 +10,7 @@ import { SITE_ORIGIN } from '../document-title';
 // THE HANDOFF, end to end: the page the server renders is the page the client
 // adopts. Every other browser test boots the app with `Runtime.run` on an
 // empty root, and Scene tests run it against a Model; neither goes through
-// `Runtime.hydrate`, which is what entry.ts calls on the markup the Worker
+// `Runtime.hydrate`, which is what entry.ts calls on the markup the server
 // rendered.
 //
 // The client removes the root's build stamp as it takes the root over, and a

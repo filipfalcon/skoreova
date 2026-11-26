@@ -8,12 +8,13 @@ import { crashView } from './crash';
 // The cookie banner's values, which its rules in styles.css read by name.
 import './consent-banner.stylex';
 import { routing } from './routing';
+import './styles.css';
 
 // Error monitoring ONLY — no tracing, no replay, no PII beyond Sentry’s
 // defaults — so the cookie banner’s "analytics only, we count visits"
 // promise stays true; crash reports are legitimate-interest telemetry,
 // not analytics. Same kill switch as gtag, from the same source of truth
-// (analytics/config.ts) rather than a global set by a script in index.html:
+// (analytics/config.ts) rather than a global set by a script in the document:
 // localhost, LAN phone testing, and preview deploys stay silent — here by
 // never loading the SDK at all.
 //
