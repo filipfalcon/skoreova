@@ -1,8 +1,10 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { expect, vi } from 'vite-plus/test';
 
+import { ApplicationBlock } from '../block';
+import { layer } from '../layer';
 import { renderPage } from '../entry.server';
-import { Model, init, routing, subscriptions, update, view } from '../main';
+import { routing } from '../routing';
 import { SITE_ORIGIN } from '../site';
 
 // THE HANDOFF, end to end: the page the server renders is the page the client
@@ -44,12 +46,9 @@ export const expectHydrationAdopts = async (path: string): Promise<void> => {
   try {
     // Everything entry.ts passes except the DevTools it attaches in dev.
     Runtime.hydrate(
-      Runtime.makeApplication({
-        Model,
-        init,
-        update,
-        view,
-        subscriptions,
+      Program.make({
+        block: ApplicationBlock,
+        layer,
         container: root,
         routing,
       }),

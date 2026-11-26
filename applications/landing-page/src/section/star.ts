@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import rancovaImage from '../assets/rancova.webp';
 import clsx from 'clsx';
 
@@ -12,7 +13,6 @@ import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import { haulMatches, platformUrl, starStats } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 import { tabularScore } from './champions';
 
@@ -25,7 +25,7 @@ const styles = stylex.create({
   },
 });
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [
       h.Id('hail-to-the-queen'),

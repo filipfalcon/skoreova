@@ -1,8 +1,10 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { beforeAll, expect, test } from 'vite-plus/test';
 
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { platformUrl } from './data';
-import { Model, init, routing, update, view } from './main';
+import { routing } from './routing';
 import './styles.css';
 
 // Regression test for the header "Enter platform" CTA: it must stay hidden
@@ -42,11 +44,9 @@ beforeAll(async () => {
   document.body.appendChild(root);
 
   Runtime.run(
-    Runtime.makeApplication({
-      Model,
-      init,
-      update,
-      view,
+    Program.make({
+      block: ApplicationBlock,
+      layer,
       container: root,
       routing,
     }),

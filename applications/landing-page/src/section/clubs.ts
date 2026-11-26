@@ -3,12 +3,13 @@ import * as stylex from '@stylexjs/stylex';
 import clsx from 'clsx';
 import { grid } from '@skoreova/design/scale.stylex';
 import { Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
 import landsScoutImage from '../assets/lands-scout.webp';
 import { displayArrow, displayArrowSolo } from '../arrow';
 import { container } from '../container';
 import { column } from '../container.stylex';
+import { type ApplicationViewBuilder, MapLeagueGroupBinding } from '../composition';
 import { getStyleXAttributesWith } from '../stylex-attributes';
 import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
@@ -19,7 +20,6 @@ import { FIRST_LEAGUE, MAP_LEAGUE_LABELS, SECOND_LEAGUE, clubs, platformUrl } fr
 import type { ClubSlug } from '../data';
 import type { Club } from '../data';
 import { Message } from '../message';
-import { MapLeagueRadioGroup } from '../radio-groups';
 import type { Model } from '../model';
 
 const MD = '@media (min-width: 48rem)';
@@ -197,7 +197,7 @@ const CREST_SCALE: Partial<Record<ClubSlug, number>> = {
   'hradec-kralove': 1.1,
 };
 
-const clubPin = (model: Model, club: Club, h: HtmlBuilder<Message>): Html => {
+const clubPin = (model: Model, club: Club, h: ApplicationViewBuilder): Html => {
   // Target-line pin: a white dot marks the exact spot, a thin connector
   // runs from the dot to the crest floating above (angled in crowded
   // cities — see PIN_ANGLE). The button is a zero-size anchor at the dot;
@@ -436,51 +436,51 @@ const clubPin = (model: Model, club: Club, h: HtmlBuilder<Message>): Html => {
 // radiogroup rather than a row of independent buttons (arrow-key roving and
 // the radio semantics come from the component). The selected state is
 // color-only visually, driven by the `data-checked` the component sets.
-const mapLeagueFilter = (model: Model, h: HtmlBuilder<Message>): Html =>
-  h.submodel({
-    slotId: 'map-league-filter',
-    model: model.mapLeagueGroup,
-    view: MapLeagueRadioGroup.view,
-    toParentMessage: (message) => Message.GotMapLeagueGroupMessage({ message }),
-    viewInputs: {
-      selectedValue: Option.some(model.mapLeague),
-      options: ['All', 'First', 'Second'],
-      ariaLabel: 'Filter clubs by league',
-      toView: ({ group, options }) =>
-        h.div(
-          [
-            ...group,
-            // Centered on phones (one row, all three side by side); right-aligned
-            // to the stage from md, where it reads as a map control.
-            h.Class(
-              clsx(
-                'mx-auto mt-10 flex max-w-5xl flex-wrap justify-center gap-1.5 md:mt-14 md:justify-end md:gap-2',
-                revealClass(model, 'map-filter'),
+const mapLeagueFilter = (model: Model, h: ApplicationViewBuilder): Html =>
+  h.block(
+    MapLeagueGroupBinding.embedView({
+      slotId: 'map-league-filter',
+      model: model.mapLeagueGroup,
+      viewInputs: {
+        selectedValue: Option.some(model.mapLeague),
+        options: ['All', 'First', 'Second'],
+        ariaLabel: 'Filter clubs by league',
+        toView: ({ group, options }) =>
+          h.div(
+            [
+              ...group,
+              // Centered on phones (one row, all three side by side); right-aligned
+              // to the stage from md, where it reads as a map control.
+              h.Class(
+                clsx(
+                  'mx-auto mt-10 flex max-w-5xl flex-wrap justify-center gap-1.5 md:mt-14 md:justify-end md:gap-2',
+                  revealClass(model, 'map-filter'),
+                ),
+              ),
+              h.DataAttribute('reveal', 'up'),
+              h.DataAttribute('reveal-key', 'map-filter'),
+            ],
+            options.map((option) =>
+              h.div(
+                [
+                  ...option.option,
+                  // Compact on phones so all three fit one row (incl. the tighter
+                  // tracking — the canonical 0.2em wraps the row); from `md` up the
+                  // chips match the outlined-button spec (border-2 + text-xs — the
+                  // UEFA strategy link is the reference).
+                  h.Class(
+                    'cursor-pointer border border-paper px-2 py-1.5 text-[10px] tracking-[0.15em] text-paper uppercase transition-colors duration-300 hover:border-pink md:border-2 md:px-4 md:py-2 md:text-xs md:tracking-[0.2em] data-[checked]:border-pink data-[checked]:bg-pink data-[checked]:text-ink',
+                  ),
+                ],
+                [MAP_LEAGUE_LABELS[option.value]],
               ),
             ),
-            h.DataAttribute('reveal', 'up'),
-            h.DataAttribute('reveal-key', 'map-filter'),
-          ],
-          options.map((option) =>
-            h.div(
-              [
-                ...option.option,
-                // Compact on phones so all three fit one row (incl. the tighter
-                // tracking — the canonical 0.2em wraps the row); from `md` up the
-                // chips match the outlined-button spec (border-2 + text-xs — the
-                // UEFA strategy link is the reference).
-                h.Class(
-                  'cursor-pointer border border-paper px-2 py-1.5 text-[10px] tracking-[0.15em] text-paper uppercase transition-colors duration-300 hover:border-pink md:border-2 md:px-4 md:py-2 md:text-xs md:tracking-[0.2em] data-[checked]:border-pink data-[checked]:bg-pink data-[checked]:text-ink',
-                ),
-              ],
-              [MAP_LEAGUE_LABELS[option.value]],
-            ),
           ),
-        ),
-    },
-  });
+      },
+    }),
+  );
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     // Ink, not paper: the white map line work is the section’s hero, and the
     // dark ground restores the light/dark rhythm around it (competitions is

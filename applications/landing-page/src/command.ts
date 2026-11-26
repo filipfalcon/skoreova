@@ -2,9 +2,10 @@
 // menu toggle's focus, and the active-section probe.
 
 import { Array, Effect, Option, Schema, pipe } from 'effect';
-import { Command, Dom, Render } from 'foldkit';
+import { Dom, Render } from 'foldkit';
 import { load as loadUrl, pushUrl } from 'foldkit/navigation';
 
+import { ApplicationBlock } from './block';
 import { Message } from './message';
 import { menuEntries } from './data';
 import { fittingLogoWords } from './header';
@@ -85,10 +86,12 @@ const animateScrollTo = (target: HTMLElement, reduceMotion: boolean): void => {
 
 // Pushes a link's URL. The runtime reports the change as ChangedUrl, which
 // applies the route and then lands the reader (LandOnLink below).
-export const Navigate = Command.define('Navigate', {
+export const Navigate = ApplicationBlock.makeCommand('Navigate', {
   args: { url: Schema.String },
   messages: [Message.CompletedNavigate],
-  execute: ({ url }) => pushUrl(url).pipe(Effect.as(Message.CompletedNavigate())),
+  handler: function* () {
+    return ({ url }) => pushUrl(url).pipe(Effect.as(Message.CompletedNavigate()));
+  },
 });
 
 // Lands the reader where a link pointed, once the route it changed has
@@ -101,33 +104,37 @@ export const Navigate = Command.define('Navigate', {
 // wait for the menu's scroll lock to release: the lock keeps the page's real
 // scroll position, so window.scrollY is truthful and the trip animates from
 // where the reader actually sits.
-export const LandOnLink = Command.define('LandOnLink', {
+export const LandOnLink = ApplicationBlock.makeCommand('LandOnLink', {
   args: { fragment: Schema.Option(Schema.String), reduceMotion: Schema.Boolean },
   messages: [Message.CompletedLandOnLink],
-  execute: ({ fragment, reduceMotion }) =>
-    Effect.gen(function* () {
-      yield* Render.afterCommit;
-      if (Option.isNone(fragment)) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
+  handler: function* () {
+    return ({ fragment, reduceMotion }) =>
+      Effect.gen(function* () {
+        yield* Render.afterCommit;
+        if (Option.isNone(fragment)) {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          return Message.CompletedLandOnLink();
+        }
+        const target = document.getElementById(fragment.value);
+        if (target === null) {
+          return Message.CompletedLandOnLink();
+        }
+        animateScrollTo(target, reduceMotion);
+        yield* Dom.focus(`#${CSS.escape(fragment.value)}`, {
+          preventScroll: true,
+          makeFocusable: true,
+        }).pipe(Effect.ignore);
         return Message.CompletedLandOnLink();
-      }
-      const target = document.getElementById(fragment.value);
-      if (target === null) {
-        return Message.CompletedLandOnLink();
-      }
-      animateScrollTo(target, reduceMotion);
-      yield* Dom.focus(`#${CSS.escape(fragment.value)}`, {
-        preventScroll: true,
-        makeFocusable: true,
-      }).pipe(Effect.ignore);
-      return Message.CompletedLandOnLink();
-    }),
+      });
+  },
 });
 
-export const Load = Command.define('Load', {
+export const Load = ApplicationBlock.makeCommand('Load', {
   args: { href: Schema.String },
   messages: [Message.CompletedLoad],
-  execute: ({ href }) => loadUrl(href).pipe(Effect.as(Message.CompletedLoad())),
+  handler: function* () {
+    return ({ href }) => loadUrl(href).pipe(Effect.as(Message.CompletedLoad()));
+  },
 });
 
 // Returns focus to the header’s menu toggle after Escape closes the overlay
@@ -135,12 +142,15 @@ export const Load = Command.define('Load', {
 // Command rather than a side effect inside the subscription’s stream. A
 // missing toggle is ignored: the header always renders it, and focus
 // restoration is courtesy, not correctness.
-export const FocusMenuToggle = Command.define('FocusMenuToggle', {
+export const FocusMenuToggle = ApplicationBlock.makeCommand('FocusMenuToggle', {
   messages: [Message.CompletedFocusMenuToggle],
-  execute: Dom.focus('#menu-toggle', { preventScroll: true }).pipe(
-    Effect.ignore,
-    Effect.as(Message.CompletedFocusMenuToggle()),
-  ),
+  handler: function* () {
+    return () =>
+      Dom.focus('#menu-toggle', { preventScroll: true }).pipe(
+        Effect.ignore,
+        Effect.as(Message.CompletedFocusMenuToggle()),
+      );
+  },
 });
 
 // Resolves which landing section the viewport center sits in, so the open
@@ -148,25 +158,28 @@ export const FocusMenuToggle = Command.define('FocusMenuToggle', {
 // viewport-relative rects (getBoundingClientRect), unaffected by the scroll
 // lock — the page holds its real position under `overflow: hidden`. The
 // candidate ids come from menuEntries itself, so the two can’t drift apart.
-export const DetectActiveSection = Command.define('DetectActiveSection', {
+export const DetectActiveSection = ApplicationBlock.makeCommand('DetectActiveSection', {
   messages: [Message.DetectedActiveSection],
-  execute: Effect.sync(() => {
-    const center = window.innerHeight / 2;
-    // The last section whose top has passed the center line wins — the
-    // unnumbered interludes (statement, marquee) then count toward the
-    // section above them. Above the first section (the hero) none wins.
-    const section = pipe(
-      menuEntries,
-      Array.findLast((entry) => {
-        const id = entry.target.split('#')[1];
-        if (id === undefined) return false;
-        const rect = document.getElementById(id)?.getBoundingClientRect();
-        return rect !== undefined && rect.top <= center;
-      }),
-      Option.map((entry) => entry.target.split('#')[1] ?? ''),
-    );
-    return Message.DetectedActiveSection({ section });
-  }),
+  handler: function* () {
+    return () =>
+      Effect.sync(() => {
+        const center = window.innerHeight / 2;
+        // The last section whose top has passed the center line wins — the
+        // unnumbered interludes (statement, marquee) then count toward the
+        // section above them. Above the first section (the hero) none wins.
+        const section = pipe(
+          menuEntries,
+          Array.findLast((entry) => {
+            const id = entry.target.split('#')[1];
+            if (id === undefined) return false;
+            const rect = document.getElementById(id)?.getBoundingClientRect();
+            return rect !== undefined && rect.top <= center;
+          }),
+          Option.map((entry) => entry.target.split('#')[1] ?? ''),
+        );
+        return Message.DetectedActiveSection({ section });
+      });
+  },
 });
 
 /**
@@ -176,41 +189,21 @@ export const DetectActiveSection = Command.define('DetectActiveSection', {
  * before the commit measures the row as it was. The read is interruptible: one still running when
  * its turn ends never reports.
  */
-export const MeasureFittingLogoWords = Command.define('MeasureFittingLogoWords', {
+export const MeasureFittingLogoWords = ApplicationBlock.makeCommand('MeasureFittingLogoWords', {
   messages: [Message.CompletedMeasureFittingLogoWords],
   interrupt: true,
-  execute: Effect.gen(function* () {
-    yield* Render.afterCommit;
-    return Message.CompletedMeasureFittingLogoWords({ fitting: fittingLogoWords() });
-  }),
+  handler: function* () {
+    return () =>
+      Effect.gen(function* () {
+        yield* Render.afterCommit;
+        return Message.CompletedMeasureFittingLogoWords({ fitting: fittingLogoWords() });
+      });
+  },
 });
-
-// CALL-SITE FACTORIES
-//
-// Verb-named wrappers over the PascalCase definitions above — `update`
-// dispatches intent (`navigate(url, …)`), while the definitions keep their
-// PascalCase identities for Story matchers (`Story.Command.resolve(Navigate…)`).
-
-export const navigate = (url: string): Command.Command<Message> => Navigate({ url });
-
-export const landOnLink = (
-  fragment: Option.Option<string>,
-  reduceMotion: boolean,
-): Command.Command<Message> => LandOnLink({ fragment, reduceMotion });
-
-export const load = (href: string): Command.Command<Message> => Load({ href });
-
-export const detectActiveSection = (): Command.Command<Message> => DetectActiveSection();
-
-export const focusMenuToggle = (): Command.Command<Message> => FocusMenuToggle();
-
-/**
- * The call-site factory of MeasureFittingLogoWords.
- */
-export const measureFittingLogoWords = (): Command.Command<Message> => MeasureFittingLogoWords();
 
 /**
  * The Command that stops a MeasureFittingLogoWords still in flight.
  */
-export const cancelMeasureFittingLogoWords = (): Command.Command<Message> =>
-  MeasureFittingLogoWords.Interrupt(() => Message.CompletedCancelMeasureFittingLogoWords());
+export const CancelMeasureFittingLogoWords = MeasureFittingLogoWords.Interrupt(() =>
+  Message.CompletedCancelMeasureFittingLogoWords(),
+);

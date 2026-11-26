@@ -3,9 +3,9 @@
 // logo's idle cycle, and the reduced-motion preference.
 
 import { Duration, Effect, Option, Schedule, Schema, Stream, absurd } from 'effect';
-import { Dom, Subscription } from 'foldkit';
+import { Dom } from 'foldkit';
 
-import type { Model } from './model';
+import { ApplicationBlock } from './block';
 import { Message } from './message';
 import { IdleState } from './model';
 import { REDUCED_MOTION_QUERY } from './motion';
@@ -50,7 +50,42 @@ const TURN_SECONDS = 3;
 const REST_SECONDS = 12;
 
 // A turn's report carries nothing: update measures the header's room after the render commits.
-const reachedTurn = (): Message => Message.ReachedIdleTurn();
+const reachedTurn = (): typeof Message.ReachedIdleTurn.Type => Message.ReachedIdleTurn();
+
+// The idle cycle's stream for one state, none under reduced motion.
+const idleCycle = (
+  idleState: IdleState,
+  prefersReducedMotion: boolean,
+): Stream.Stream<
+  | typeof Message.ReachedIdleTurn.Type
+  | typeof Message.EndedIdleTurn.Type
+  | typeof Message.ResumedActivity.Type
+> => {
+  if (prefersReducedMotion) return Stream.empty;
+  const resumed = activity().pipe(Stream.map(() => Message.ResumedActivity()));
+  switch (idleState) {
+    case 'Active':
+      return Stream.concat(Stream.make(undefined), activity()).pipe(
+        Stream.switchMap(() => afterVisibleSeconds(IDLE_AFTER_SECONDS)),
+        Stream.take(1),
+        Stream.map(reachedTurn),
+      );
+    case 'Measuring':
+      return resumed.pipe(Stream.take(1));
+    case 'Turn':
+      return Stream.merge(
+        afterVisibleSeconds(TURN_SECONDS).pipe(Stream.map(() => Message.EndedIdleTurn())),
+        resumed,
+      ).pipe(Stream.take(1));
+    case 'Resting':
+      return Stream.merge(
+        afterVisibleSeconds(REST_SECONDS).pipe(Stream.map(reachedTurn)),
+        resumed,
+      ).pipe(Stream.take(1));
+    default:
+      return absurd(idleState);
+  }
+};
 
 // SUBSCRIPTIONS
 
@@ -127,24 +162,28 @@ const smoothWheelScroll: Stream.Stream<never> = Stream.callback<never>((_queue) 
 // because focus usually sits on the header toggle right after opening, so the
 // overlay itself never sees the keydown. The binding reports the fact; update
 // decides what it closes.
-export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
+export const subscriptions = ApplicationBlock.makeSubscriptions((entry) => ({
   escape: entry(
+    'EscapePresses',
     { isDismissible: Schema.Boolean },
     {
+      messages: [Message.PressedEscape],
       modelToDependencies: (model) => ({
         isDismissible: model.isMenuOpen || Option.isSome(model.mapClub),
       }),
-      dependenciesToStream: ({ isDismissible }) =>
-        Subscription.keyBindings<Message>({
-          bindings: [
-            {
-              keys: 'Escape',
-              isEnabled: isDismissible,
-              whileTyping: 'Allow',
-              mapEvent: () => Message.PressedEscape(),
-            },
-          ],
-        }),
+      handler: function* () {
+        return ({ isDismissible }) =>
+          Dom.streamFromKeyBindings({
+            bindings: [
+              {
+                keys: 'Escape',
+                isEnabled: isDismissible,
+                whileTyping: 'Allow',
+                mapEvent: () => Message.PressedEscape(),
+              },
+            ],
+          });
+      },
     },
   ),
   // The page behind the open menu overlay stays put. Held for exactly as long
@@ -155,17 +194,21 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   // page keeps its real scroll position, so DetectActiveSection and a menu
   // link's fragment scroll measure true while the lock is up. It emits nothing.
   scrollLock: entry(
+    'MenuScrollLock',
     { isMenuOpen: Schema.Boolean },
     {
+      messages: [],
       modelToDependencies: (model) => ({ isMenuOpen: model.isMenuOpen }),
-      dependenciesToStream: ({ isMenuOpen }) =>
-        isMenuOpen
-          ? Stream.callback<never>(() =>
-              Effect.acquireRelease(Dom.lockScroll, () => Dom.unlockScroll).pipe(
-                Effect.andThen(Effect.never),
-              ),
-            )
-          : Stream.empty,
+      handler: function* () {
+        return ({ isMenuOpen }) =>
+          isMenuOpen
+            ? Stream.callback<never>(() =>
+                Effect.acquireRelease(Dom.lockScroll, () => Dom.unlockScroll).pipe(
+                  Effect.andThen(Effect.never),
+                ),
+              )
+            : Stream.empty;
+      },
     },
   ),
   // Smooth wheel scrolling runs while the menu is closed and motion is
@@ -173,14 +216,18 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   // stands down. Reduced motion comes from the Model (established and kept
   // fresh by the subscription below) — not from a private matchMedia read.
   smoothWheel: entry(
+    'SmoothWheelScroll',
     { isMenuOpen: Schema.Boolean, prefersReducedMotion: Schema.Boolean },
     {
+      messages: [],
       modelToDependencies: (model) => ({
         isMenuOpen: model.isMenuOpen,
         prefersReducedMotion: model.prefersReducedMotion,
       }),
-      dependenciesToStream: ({ isMenuOpen, prefersReducedMotion }) =>
-        isMenuOpen || prefersReducedMotion ? Stream.empty : smoothWheelScroll,
+      handler: function* () {
+        return ({ isMenuOpen, prefersReducedMotion }) =>
+          isMenuOpen || prefersReducedMotion ? Stream.empty : smoothWheelScroll;
+      },
     },
   ),
   // The logo's idle cycle, one stream per state, none under reduced motion.
@@ -189,40 +236,20 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   // Turn: its 3 seconds end it. Resting: 12 seconds on, the next turn.
   // Activity ends a measurement, a turn or a rest at once.
   idle: entry(
+    'IdleCycle',
     { idleState: IdleState, prefersReducedMotion: Schema.Boolean },
     {
+      messages: [Message.ReachedIdleTurn, Message.EndedIdleTurn, Message.ResumedActivity],
       modelToDependencies: (model) => ({
         idleState: model.idleState,
         prefersReducedMotion: model.prefersReducedMotion,
       }),
-      dependenciesToStream: ({ idleState, prefersReducedMotion }) => {
-        if (prefersReducedMotion) return Stream.empty;
-        const resumed = activity().pipe(Stream.map(() => Message.ResumedActivity()));
-        switch (idleState) {
-          case 'Active':
-            return Stream.concat(Stream.make(undefined), activity()).pipe(
-              Stream.switchMap(() => afterVisibleSeconds(IDLE_AFTER_SECONDS)),
-              Stream.take(1),
-              Stream.map(reachedTurn),
-            );
-          case 'Measuring':
-            return resumed.pipe(Stream.take(1));
-          case 'Turn':
-            return Stream.merge(
-              afterVisibleSeconds(TURN_SECONDS).pipe(Stream.map(() => Message.EndedIdleTurn())),
-              resumed,
-            ).pipe(Stream.take(1));
-          case 'Resting':
-            return Stream.merge(
-              afterVisibleSeconds(REST_SECONDS).pipe(Stream.map(reachedTurn)),
-              resumed,
-            ).pipe(Stream.take(1));
-          default:
-            return absurd(idleState);
-        }
+      handler: function* () {
+        return ({ idleState, prefersReducedMotion }) => idleCycle(idleState, prefersReducedMotion);
       },
     },
   ),
+
   // Follows the OS-level `prefers-reduced-motion` setting: the CURRENT value on
   // subscribe, then every flip for the rest of the session.
   //
@@ -233,10 +260,14 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   // they arrived. Reading the query here keeps the answer per-visitor: the
   // served Model says `false` and this corrects it as the runtime subscribes,
   // before any frame the user could act on.
-  reducedMotion: Subscription.persistent(
-    Subscription.fromMediaQuery({
-      query: REDUCED_MOTION_QUERY,
-      mapMatches: (reduce) => Message.ChangedReducedMotion({ reduce }),
-    }),
-  ),
+  reducedMotion: entry('ReducedMotionChanges', {
+    messages: [Message.ChangedReducedMotion],
+    handler: function* () {
+      return () =>
+        Dom.streamFromMediaQuery({
+          query: REDUCED_MOTION_QUERY,
+          mapMatches: (reduce) => Message.ChangedReducedMotion({ reduce }),
+        });
+    },
+  }),
 }));

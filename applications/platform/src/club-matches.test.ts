@@ -1,6 +1,5 @@
 import { Option } from 'effect';
 import { Scene } from 'foldkit';
-import type { HtmlBuilder } from 'foldkit/html';
 import { describe, expect, test } from 'vite-plus/test';
 
 import {
@@ -12,7 +11,7 @@ import {
 } from './club-matches';
 import type { MatchesSelection, PlayedMatch } from './club-matches';
 import { clubs } from './data';
-import type { Message } from './message';
+import type { ApplicationMessage, ApplicationViewBuilder } from './composition';
 import { formWindow } from './schedule';
 
 // A season of `played` finished rounds followed by `upcoming` rounds still to come.
@@ -85,10 +84,12 @@ describe('the matches section draws each season state', () => {
   // The same season with nothing played yet, and with everything played.
   const opening = season.map((entry) => ({ ...entry, isPlayed: false }));
   const finale = season.map((entry) => ({ ...entry, isPlayed: true }));
-  const stub = { update: (model: Record<string, never>, _message: Message) => ({ model }) };
+  const stub = {
+    update: (model: Record<string, never>, _message: ApplicationMessage) => ({ model }),
+  };
   const sectionScene = (selection: MatchesSelection) => ({
     ...stub,
-    view: (_model: Record<string, never>, h: HtmlBuilder<Message>) =>
+    view: (_model: Record<string, never>, h: ApplicationViewBuilder) =>
       h.div([], [...matchesSection(sparta, selection, h)]),
   });
 

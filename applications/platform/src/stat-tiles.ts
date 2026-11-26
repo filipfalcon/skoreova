@@ -1,7 +1,8 @@
 import { Button } from '@foldkit/ui';
 import { Array, Number, Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import firstLeagueAttendancePhoto from './assets/attendance/first-league.jpg';
 import secondLeagueAttendancePhoto from './assets/attendance/second-league.jpg';
 import firstLeagueGoalsPhoto from './assets/goals/first-league.jpg';
@@ -25,7 +26,7 @@ export const trendingTile = (
   entry: TrendingEntry,
   index: number,
   withPin = true,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const featured = entry.photo !== '';
   // No col-span here: the leader’s double width belongs to the grid CHILD,
@@ -176,7 +177,7 @@ export const formatCount = (count: number): string => count.toLocaleString('en-U
 // figures (one bar per matchday, the current round pink). Heights spread
 // across the min–max band (zero-based bars would all sit at ~85% and read
 // as a flat wall).
-export const statSpark = (rounds: ReadonlyArray<number>, h: HtmlBuilder<Message>): Html =>
+export const statSpark = (rounds: ReadonlyArray<number>, h: ApplicationViewBuilder): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.spark), h.AriaHidden(true)],
     rounds.map((value, index) => {
@@ -204,7 +205,7 @@ export const pinOverlay = (
   model: Model,
   id: string,
   label: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const pinned = model.pinned.includes(id);
   return Button.view(
@@ -245,7 +246,7 @@ export const statCard = (
   pinId: string,
   label: string,
   withPin = true,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const current = Option.getOrElse(Array.last(entry.rounds), () => 0);
   const previous = Option.getOrElse(
@@ -417,7 +418,7 @@ export const bestRecord = (
   model: Model,
   record: BestRecord,
   standalone: boolean,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const pinned = model.pinned.includes(`best:${record.id}`);
   return h.li(

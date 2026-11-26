@@ -1,17 +1,47 @@
-import { Runtime } from 'foldkit';
+import { Schema } from 'effect';
+import { Block, Program, Runtime } from 'foldkit';
 import { beforeAll, beforeEach, expect, test } from 'vite-plus/test';
 import { userEvent } from 'vite-plus/test/browser';
 
 import indexHtml from '../index.html?raw';
 import './consent-banner.stylex';
 import { ctaLink } from './cta';
-import { Model, init, routing, update } from './main';
 import './styles.css';
 
 // The cookie banner's actions are static markup styled in styles.css through the literal names of
 // consent-banner.stylex.ts; they stand for the small call to action of cta.ts, Accept filled and
 // Decline outlined. Both are resolved here side by side, at rest and hovered, so the banner's
 // copy of the values cannot drift from the component's.
+
+// A host that renders the two calls to action side by side, nothing else.
+const CtaHostModel = Schema.Struct({});
+const CtaHostKey = Symbol('CtaHost');
+const CtaHostBlock = Block.make('CtaHost', {
+  key: CtaHostKey,
+  InitArgs: Schema.Tuple([]),
+  view: { kind: 'Element' },
+  Model: CtaHostModel,
+  isMessageFree: true,
+  Message: Schema.Never,
+});
+const CtaHostComposition = CtaHostBlock.makeComposition();
+const ctaHostLayer = CtaHostBlock.makeLayer({
+  init: CtaHostComposition.makeInit(() => ({ model: {} })),
+  update: CtaHostComposition.makeUpdate({}),
+  view: CtaHostComposition.makeView((_model, h) =>
+    h.div(
+      [],
+      [
+        ctaLink(h, { href: '#', size: 'small', attributes: [h.Id('cta-filled')] }, ['Accept']),
+        ctaLink(
+          h,
+          { href: '#', size: 'small', variant: 'outlined', attributes: [h.Id('cta-outlined')] },
+          ['Decline'],
+        ),
+      ],
+    ),
+  ),
+});
 
 const SETTING = [
   'font-family',
@@ -89,29 +119,7 @@ beforeAll(async () => {
   const root = document.createElement('div');
   root.id = 'root';
   document.body.append(root);
-  Runtime.run(
-    Runtime.makeApplication({
-      Model,
-      init,
-      update,
-      view: (_model, h) => ({
-        title: 'Call to action',
-        body: h.div(
-          [],
-          [
-            ctaLink(h, { href: '#', size: 'small', attributes: [h.Id('cta-filled')] }, ['Accept']),
-            ctaLink(
-              h,
-              { href: '#', size: 'small', variant: 'outlined', attributes: [h.Id('cta-outlined')] },
-              ['Decline'],
-            ),
-          ],
-        ),
-      }),
-      container: root,
-      routing,
-    }),
-  );
+  Runtime.run(Program.makeElement({ block: CtaHostBlock, layer: ctaHostLayer, container: root }));
   // The app renders on its first frame, and StyleX serves its rules on a timer; the CTA is
   // inline-flex once they apply.
   await waitUntil(() => {

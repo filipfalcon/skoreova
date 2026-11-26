@@ -1,9 +1,9 @@
 import { Array, Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { clubs } from './data';
 import type { StandingsRow } from './data';
-import type { Message } from './message';
 import { clubRouter } from './route';
 import { getStyleXAttributes } from './stylex-attributes';
 import type { StyleXStyle } from './stylex-attributes';
@@ -157,7 +157,7 @@ export const clubEurope: Record<string, EuroCampaign> = {
 // Segmented season progress — the same bar vocabulary as the stat-board
 // sparklines rather than a solid meter, so it reads as ROUNDS, not a
 // percentage of some abstract whole.
-export const seasonProgress = (played: number, total: number, h: HtmlBuilder<Message>): Html =>
+export const seasonProgress = (played: number, total: number, h: ApplicationViewBuilder): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.progress)],
     [
@@ -243,7 +243,7 @@ const zonesFor = (
   );
 
 // Column key — without it the two numeric columns are a guess.
-const standingsColumnKey = (h: HtmlBuilder<Message>): Html =>
+const standingsColumnKey = (h: ApplicationViewBuilder): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.columnKey)],
     [
@@ -262,7 +262,7 @@ const standingsRows = (
   highlightName: string,
   zoneAt: (position: number) => Option.Option<StandingsZone>,
   flushFirst: boolean,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.ol(
     [...getStyleXAttributes(h, styles.rows)],
@@ -371,7 +371,7 @@ const standingsRows = (
 // Legend — carries the zone colors below md, where the named column
 // is hidden. Swatches are BARS of the same width as the ribbon, not
 // squares, so the mapping back to the table is immediate.
-const standingsLegend = (zones: ReadonlyArray<StandingsZone>, h: HtmlBuilder<Message>): Html =>
+const standingsLegend = (zones: ReadonlyArray<StandingsZone>, h: ApplicationViewBuilder): Html =>
   h.ul(
     [...getStyleXAttributes(h, styles.legend)],
     zones.map((zone) =>
@@ -391,7 +391,7 @@ export const standingsTable = (
   rows: ReadonlyArray<StandingsRow>,
   highlightName: string,
   zoneAt: (position: number) => Option.Option<StandingsZone>,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   entries: ReadonlyArray<StandingsEntry> = allEntries(rows),
   control?: Html,
 ): ReadonlyArray<Html> => [
@@ -417,5 +417,5 @@ export const standingsTable = (
 // the chip above.
 // Sits under the section chip. No rule and no indent — the chip is a
 // filled block again, so there is no text edge to line up with.
-export const standingsHeadline = (text: string, h: HtmlBuilder<Message>): Html =>
+export const standingsHeadline = (text: string, h: ApplicationViewBuilder): Html =>
   h.p([...getStyleXAttributes(h, shared.display, styles.headline)], [text]);

@@ -1,11 +1,13 @@
 import { Option } from 'effect';
-import { Runtime } from 'foldkit';
+import { type Block, Program, Runtime } from 'foldkit';
 
 import { isMeasurementOff } from '#analytics/config';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { crashView } from './crash';
 // The cookie banner's values, which its rules in styles.css read by name.
 import './consent-banner.stylex';
-import { Message, Model, init, routing, subscriptions, update, view } from './main';
+import { routing } from './routing';
 
 // Error monitoring ONLY — no tracing, no replay, no PII beyond Sentry’s
 // defaults — so the cookie banner’s "analytics only, we count visits"
@@ -70,7 +72,13 @@ void sentry?.catch(() => {});
 // a crash in the first render has none. The Model stays out of the report:
 // it is mostly scroll state, and the policy page promises nothing more than
 // the error and that moment.
-const reportCrash = ({ error, message }: Runtime.CrashContext<Model, Message>): void => {
+const reportCrash = ({
+  error,
+  message,
+}: Runtime.CrashContext<
+  typeof ApplicationBlock.Model.Type,
+  Block.ExecutableOf<typeof ApplicationBlock>['Message']['Type']
+>): void => {
   void sentry?.then(
     (Sentry) =>
       Sentry.captureException(error, {
@@ -149,12 +157,9 @@ if (import.meta.env.DEV) {
   }
 }
 
-const application = Runtime.makeApplication({
-  Model,
-  init,
-  update,
-  view,
-  subscriptions,
+const program = Program.make({
+  block: ApplicationBlock,
+  layer,
   container: document.getElementById('root'),
   routing,
   crash: { report: reportCrash, view: crashView },
@@ -162,7 +167,7 @@ const application = Runtime.makeApplication({
   // height; Foldkit's own restores right after the first render, before the
   // late layout lands. Two restorers would fight, so Foldkit's stands down.
   preserveScroll: false,
-  devTools: { Message },
+  devTools: { dispatch: true },
 });
 
 // HYDRATE, not run: the document arrives already rendered, so the client adopts
@@ -175,4 +180,4 @@ const application = Runtime.makeApplication({
 // No flags ride along. The boot-time reduced-motion read used to live here;
 // a prerendered document is one file for every visitor, so the value now comes
 // from the reducedMotion subscription, which reads the query on subscribe.
-Runtime.hydrate(application);
+Runtime.hydrate(program);

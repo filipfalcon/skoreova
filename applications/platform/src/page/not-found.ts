@@ -1,6 +1,6 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
-import type { Message } from '../message';
+import type { ApplicationViewBuilder } from '../composition';
 import { welcomeRouter } from '../route';
 import { getStyleXAttributes } from '../stylex-attributes';
 import { styles } from '../styles/not-found';
@@ -9,7 +9,7 @@ import { shared } from '../styles/shared';
 // The 404 screen — an unknown path names itself instead of silently
 // rendering the welcome screen. Same anatomy as screenHeader (pink chip,
 // display title, quiet subtitle); the one action is the way home.
-export const view = (path: string, h: HtmlBuilder<Message>): Html =>
+export const view = (path: string, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [

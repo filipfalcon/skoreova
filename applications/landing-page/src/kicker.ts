@@ -1,7 +1,7 @@
 import clsx from 'clsx';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
-import type { Message } from './message';
+import type { ApplicationViewBuilder } from './composition';
 import type { Model } from './model';
 import { revealClass } from './reveal-class';
 
@@ -24,7 +24,7 @@ export const kicker = (
   label: string,
   surface: 'ink' | 'paper' | 'pink',
   target: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.div(
     [h.Class('flex')],

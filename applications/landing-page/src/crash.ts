@@ -1,10 +1,9 @@
-import type { Runtime } from 'foldkit';
+import type { Block, Runtime } from 'foldkit';
 import type { Document, HtmlBuilder } from 'foldkit/html';
 
+import type { ApplicationBlock } from './block';
 import { container } from './container';
 import { getStyleXAttributes } from './stylex-attributes';
-import type { Message } from './message';
-import type { Model } from './model';
 
 /**
  * What a reader sees once the app has stopped. Foldkit's default is a developer card that prints
@@ -18,7 +17,10 @@ import type { Model } from './model';
  * @param h The crash view's HTML builder.
  */
 export const crashView = (
-  _context: Runtime.CrashContext<Model, Message>,
+  _context: Runtime.CrashContext<
+    typeof ApplicationBlock.Model.Type,
+    Block.ExecutableOf<typeof ApplicationBlock>['Message']['Type']
+  >,
   h: HtmlBuilder<never>,
 ): Document => ({
   title: 'Something broke — Skóreová',

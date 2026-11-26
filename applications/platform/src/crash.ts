@@ -1,8 +1,7 @@
-import type { Runtime } from 'foldkit';
+import type { Block, Runtime } from 'foldkit';
 import type { Document, HtmlBuilder } from 'foldkit/html';
 
-import type { Message } from './message';
-import type { Model } from './model';
+import type { ApplicationBlock } from './block';
 import { getStyleXAttributes } from './stylex-attributes';
 import { styles as crashStyles } from './styles/crash';
 import { styles as notFoundStyles } from './styles/not-found';
@@ -22,7 +21,10 @@ import { styles as shellStyles } from './styles/view';
  * @param h The crash view's HTML builder.
  */
 export const crashView = (
-  _context: Runtime.CrashContext<Model, Message>,
+  _context: Runtime.CrashContext<
+    typeof ApplicationBlock.Model.Type,
+    Block.ExecutableOf<typeof ApplicationBlock>['Message']['Type']
+  >,
   h: HtmlBuilder<never>,
 ): Document => ({
   title: 'Something broke — Skóreová',

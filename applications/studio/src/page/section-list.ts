@@ -1,10 +1,16 @@
-import { Button, DatePicker, Input } from '@foldkit/ui';
+import { Button, Input } from '@foldkit/ui';
 import type { Calendar as UiCalendar } from '@foldkit/ui';
 import { Array, Match, Option } from 'effect';
 import { AsyncData, Calendar } from 'foldkit';
 import clsx from 'clsx';
-import type { Document, Html, HtmlBuilder } from 'foldkit/html';
+import type { Document, Html } from 'foldkit/html';
 
+import {
+  type ApplicationViewBuilder,
+  DateFilterBinding,
+  FilterListboxBinding,
+  dateFilterKey,
+} from '../composition';
 import { PAGE_SIZE } from '../api';
 import type { Column } from '../api';
 import {
@@ -24,7 +30,7 @@ import {
   toIsoDate,
 } from '../data';
 import { Message } from '../message';
-import { ColumnFilter, FilterListbox } from '../model';
+import { ColumnFilter } from '../model';
 import type { Entry, Model } from '../model';
 import { AppRoute, routeSection } from '../route';
 import { Section } from '../section';
@@ -65,7 +71,7 @@ import {
 } from '../styles';
 import * as Drawer from './drawer';
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
+export const view = (model: Model, h: ApplicationViewBuilder): Document => {
   const account = accountName(model);
   // The screen is derived from the stored route: a section list when one is
   // addressed, the dashboard landing page otherwise (home and the 404
@@ -163,7 +169,11 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
   };
 };
 
-const sidebar = (current: Option.Option<Section>, open: boolean, h: HtmlBuilder<Message>): Html => {
+const sidebar = (
+  current: Option.Option<Section>,
+  open: boolean,
+  h: ApplicationViewBuilder,
+): Html => {
   const currentSection = Option.getOrUndefined(current);
 
   const leafItem = (leaf: MenuLeaf): Html =>
@@ -213,7 +223,7 @@ const sidebar = (current: Option.Option<Section>, open: boolean, h: HtmlBuilder<
 
 // The default landing page right after signing in — an overview of every
 // section, each linking straight into its list.
-const dashboardHome = (model: Model, h: HtmlBuilder<Message>): Html => {
+const dashboardHome = (model: Model, h: ApplicationViewBuilder): Html => {
   const account = accountName(model);
 
   // Players is server-paginated, so its loaded rows are one page of ten —
@@ -251,7 +261,7 @@ const dashboardHome = (model: Model, h: HtmlBuilder<Message>): Html => {
   );
 };
 
-const content = (model: Model, current: Section, h: HtmlBuilder<Message>): Html => {
+const content = (model: Model, current: Section, h: ApplicationViewBuilder): Html => {
   const label = sectionLabels[current];
   const meta = sectionData[current];
   const columns = meta.columns;
@@ -380,37 +390,39 @@ const content = (model: Model, current: Section, h: HtmlBuilder<Message>): Html 
   };
 
   const filterRange = (column: string): Html => {
-    const pair = model.dateFilterPickers[column];
-    if (!pair) return h.empty;
+    const from = model.dateFilterPickers[dateFilterKey(column, 'from')];
+    const to = model.dateFilterPickers[dateFilterKey(column, 'to')];
+    if (from === undefined || to === undefined) return h.empty;
+    const pickers = { from, to };
     const range = model.dateFilters[column];
     const hasRange = range !== undefined && (Option.isSome(range.from) || Option.isSome(range.to));
 
     const picker = (bound: 'from' | 'to'): Html =>
-      h.submodel({
-        slotId: `date-filter-${column}-${bound}`,
-        model: pair[bound],
-        view: DatePicker.view,
-        viewInputs: {
-          anchor: { placement: 'bottom-start', gap: 4 },
-          maybeSelectedDate: (bound === 'from' ? range?.from : range?.to) ?? Option.none(),
-          ariaLabel: `${column} ${bound}`,
-          triggerContent: (maybeDate) =>
-            h.span(
-              [],
-              [
-                Option.match(maybeDate, {
-                  onNone: () => `${column} ${bound}`,
-                  onSome: (date) => Calendar.formatShort(date, Calendar.defaultEnglishLocale),
-                }),
-              ],
-            ),
-          triggerClassName: filterSelectStyle,
-          panelClassName: datePickerPanelStyle,
-          toCalendarView: (attributes) => calendarView(attributes, h),
-        },
-        toParentMessage: (message) =>
-          Message.GotDateFilterMessage({ columnId: column, boundId: bound, message }),
-      });
+      h.block(
+        DateFilterBinding.embedView({
+          key: dateFilterKey(column, bound),
+          slotId: `date-filter-${column}-${bound}`,
+          model: pickers[bound],
+          viewInputs: {
+            anchor: { placement: 'bottom-start', gap: 4 },
+            maybeSelectedDate: (bound === 'from' ? range?.from : range?.to) ?? Option.none(),
+            ariaLabel: `${column} ${bound}`,
+            triggerContent: (maybeDate) =>
+              h.span(
+                [],
+                [
+                  Option.match(maybeDate, {
+                    onNone: () => `${column} ${bound}`,
+                    onSome: (date) => Calendar.formatShort(date, Calendar.defaultEnglishLocale),
+                  }),
+                ],
+              ),
+            triggerClassName: filterSelectStyle,
+            panelClassName: datePickerPanelStyle,
+            toCalendarView: (attributes) => calendarView(attributes, h),
+          },
+        }),
+      );
 
     return h.div(
       [h.Class('flex items-center gap-1')],
@@ -444,37 +456,42 @@ const content = (model: Model, current: Section, h: HtmlBuilder<Message>): Html 
     if (!listbox) return h.empty;
     const options = optionsFor(columnIndex);
 
-    return h.submodel({
-      slotId: `filter-${column}`,
-      model: listbox,
-      view: FilterListbox.view,
-      viewInputs: {
-        items: options,
-        // The Listbox highlights what’s *included* — the complement of the
-        // stored excluded set.
-        selectedValues: options.filter((value) => !excludedValues.includes(value)),
-        // Label is always just the column name, regardless of what’s selected.
-        buttonContent: h.span([], [column]),
-        buttonClassName: filterSelectStyle,
-        itemsClassName: filterDropdownPanelStyle,
-        itemToConfig: (item, { isSelected }) => ({
-          className: filterDropdownRowStyle,
-          content: h.span(
-            [h.Class('flex items-center gap-2')],
-            [
-              h.span([h.Class('w-4 text-center')], [isSelected ? '✓' : '']),
-              h.span(
-                [],
-                [countryFlags[item] ? `${countryFlags[item]} ${countryNames[item] ?? item}` : item],
-              ),
-            ],
-          ),
-        }),
-        ariaLabel: `${column} filter`,
-        anchor: { placement: 'bottom-start', gap: 4 },
-      },
-      toParentMessage: (message) => Message.GotFilterListboxMessage({ columnId: column, message }),
-    });
+    return h.block(
+      FilterListboxBinding.embedView({
+        key: column,
+        slotId: `filter-${column}`,
+        model: listbox,
+        viewInputs: {
+          items: options,
+          // The Listbox highlights what’s *included* — the complement of the
+          // stored excluded set.
+          selectedValues: options.filter((value) => !excludedValues.includes(value)),
+          // Label is always just the column name, regardless of what’s selected.
+          buttonContent: h.span([], [column]),
+          buttonClassName: filterSelectStyle,
+          itemsClassName: filterDropdownPanelStyle,
+          itemToConfig: (item, { isSelected }) => ({
+            className: filterDropdownRowStyle,
+            content: h.span(
+              [h.Class('flex items-center gap-2')],
+              [
+                h.span([h.Class('w-4 text-center')], [isSelected ? '✓' : '']),
+                h.span(
+                  [],
+                  [
+                    countryFlags[item]
+                      ? `${countryFlags[item]} ${countryNames[item] ?? item}`
+                      : item,
+                  ],
+                ),
+              ],
+            ),
+          }),
+          ariaLabel: `${column} filter`,
+          anchor: { placement: 'bottom-start', gap: 4 },
+        },
+      }),
+    );
   };
 
   // Every section is backed by the real API; its state drives the skeleton,
@@ -770,7 +787,10 @@ const content = (model: Model, current: Section, h: HtmlBuilder<Message>): Html 
 // Lays out a DatePicker’s embedded calendar from the component’s attribute
 // bundles: the Days grid, plus the Months/Years drill-downs reached through
 // the heading button.
-const calendarView = (attributes: UiCalendar.CalendarAttributes, h: HtmlBuilder<Message>): Html => {
+const calendarView = (
+  attributes: UiCalendar.CalendarAttributes,
+  h: ApplicationViewBuilder,
+): Html => {
   const dayStyle = (cell: UiCalendar.DayCell): string =>
     clsx(
       'h-8 w-8 cursor-pointer rounded-md text-sm transition',

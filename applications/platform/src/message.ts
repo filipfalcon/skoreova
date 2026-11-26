@@ -1,10 +1,7 @@
-import { RadioGroup } from '@foldkit/ui';
 import { Schema } from 'effect';
 import { defineMessageUnion } from 'foldkit/message';
 import { UrlRequest } from 'foldkit/navigation';
 import { Url } from 'foldkit/url';
-
-import { AppToast } from './toast';
 
 export const Message = defineMessageUnion({
   ClickedLink: { request: UrlRequest },
@@ -21,13 +18,6 @@ export const Message = defineMessageUnion({
     round: Schema.Number,
   },
   UpdatedClubQuery: { query: Schema.String },
-  // The radio groups are Submodels, so their Messages arrive wrapped and are
-  // folded back into the group's own Model. The COMMITTED value does not travel
-  // this way — it arrives as a `Selected` OutMessage and lands in the field the
-  // group reads its selection from.
-  GotScopeGroupMessage: { message: RadioGroup.Message },
-  GotEditionGroupMessage: { message: RadioGroup.Message },
-  GotCompetitionGroupMessage: { message: RadioGroup.Message },
   SelectedFeaturedClub: { index: Schema.Number },
   // The trending countdown ran out — the track moves one tile right.
   AdvancedTrending: {},
@@ -69,7 +59,5 @@ export const Message = defineMessageUnion({
   // names a kind, since the block that results does not exist yet to have a key.
   ToggledWidgetCatalog: { isOpen: Schema.Boolean },
   AddedFeedBlock: { kind: Schema.String },
-  // The toast stack is a Submodel: its timers and animations arrive wrapped and fold back into its own Model.
-  GotToastMessage: { message: AppToast.Message },
 });
 export type Message = typeof Message.Type;

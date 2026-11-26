@@ -1,7 +1,9 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { expect, test, vi } from 'vite-plus/test';
 
-import { Model, init, routing, subscriptions, update, view } from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
+import { routing } from './routing';
 
 // The header's Mount keeps `--header-height` equal to the header's rendered
 // height, which everything hung under the header reads.
@@ -14,12 +16,9 @@ test('the header publishes its rendered height', async () => {
 
   try {
     Runtime.run(
-      Runtime.makeApplication({
-        Model,
-        init,
-        update,
-        view,
-        subscriptions,
+      Program.make({
+        block: ApplicationBlock,
+        layer,
         container: root,
         routing,
       }),

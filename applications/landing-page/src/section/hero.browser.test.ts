@@ -1,11 +1,13 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { beforeAll, expect, test } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 
 import { color } from '@skoreova/design/color.stylex';
 import { grid, leading, space } from '@skoreova/design/scale.stylex';
 
-import { Model, init, routing, update, view } from '../main';
+import { ApplicationBlock } from '../block';
+import { layer } from '../layer';
+import { routing } from '../routing';
 import '../styles.css';
 import { HEADLINE_LINES, HEADLINE_WIDEST_EM } from './hero';
 import { hero } from './hero.stylex';
@@ -166,7 +168,14 @@ beforeAll(async () => {
   const root = document.createElement('div');
   root.id = 'root';
   document.body.append(root);
-  Runtime.run(Runtime.makeApplication({ Model, init, update, view, container: root, routing }));
+  Runtime.run(
+    Program.make({
+      block: ApplicationBlock,
+      layer,
+      container: root,
+      routing,
+    }),
+  );
   await waitUntil(() => document.querySelectorAll('#top .hero-line').length === 2, 3000);
   await document.fonts.load("400 100px 'Anton'");
   await document.fonts.ready;

@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex';
 import clsx from 'clsx';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import flagLionessImage from '../assets/flag-lioness.webp';
 import nationalAwayHighfiveImage from '../assets/national-away-highfive.webp';
 import nationalCelebrationRedImage from '../assets/national-celebration-red.webp';
@@ -17,7 +18,6 @@ import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import { platformUrl } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 
 const MD = '@media (min-width: 48rem)';
@@ -44,7 +44,7 @@ const playoffTie = (
   away: string,
   czech: boolean,
   step: number,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.a(
     [
@@ -89,7 +89,7 @@ const bracketJoint = (
   position: string,
   bridge: 'down' | 'up' | 'none',
   step: number,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.div(
     [h.Class(`relative hidden md:block ${position}`), h.DataAttribute('bracket-step', `${step}`)],
@@ -131,7 +131,7 @@ const bracketJoint = (
 
 // The joint’s phone-sized sibling: a short centered drop between the
 // stacked bracket stages.
-const bracketDrop = (h: HtmlBuilder<Message>): Html =>
+const bracketDrop = (h: ApplicationViewBuilder): Html =>
   h.div([h.Class('mx-auto h-10 w-1 bg-ink md:hidden')]);
 
 // The matchday PRINT PILE: five celebration photos hard-cutting through
@@ -142,7 +142,7 @@ const bracketDrop = (h: HtmlBuilder<Message>): Html =>
 // `key` names the pile’s reveal pair. The section renders two of them —
 // a corner stamp from md and an in-flow tile on phones — and each needs
 // its own keys, since a reveal key addresses one element in the Model.
-const matchdayPile = (model: Model, key: string, h: HtmlBuilder<Message>): Html =>
+const matchdayPile = (model: Model, key: string, h: ApplicationViewBuilder): Html =>
   h.div(
     [h.Class('relative overflow-hidden')],
     [
@@ -197,7 +197,7 @@ const nationalIdCard = (
   model: Model,
   classes: string,
   cellReveals: boolean,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.div(
     [h.Class(`flex-wrap items-start justify-between gap-x-6 gap-y-6 ${classes}`)],
@@ -230,7 +230,7 @@ const nationalIdCard = (
     }),
   );
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [h.Id('roar-as-one'), h.Class('on-pink-ground relative bg-pink py-16 text-ink md:py-24')],
     [

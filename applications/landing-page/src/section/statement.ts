@@ -1,12 +1,12 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
 import clsx from 'clsx';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { container } from '../container';
 import { getStyleXAttributesWith } from '../stylex-attributes';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
-import type { Message } from '../message';
 import type { Model } from '../model';
 
 // One segment of the statement take. On phones the segments stack into
@@ -20,7 +20,7 @@ const takeSegment = (
   text: string,
   maskDelaySeconds: number,
   strikeDelay: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.span(
     [h.Class('relative mx-auto block w-fit md:inline-block')],
@@ -66,7 +66,7 @@ const equationLine = (
   left: string,
   right: string,
   delaySeconds: number,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.p(
     [
@@ -125,7 +125,7 @@ const equationLine = (
 
 // An unnumbered full-bleed interlude — the site’s attitude in three beats:
 // the tired take, the stamp slammed over it, and the deadpan analogy.
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [h.Class('overflow-hidden bg-ink py-20 text-paper md:py-32')],
     [

@@ -1,7 +1,8 @@
 import { Effect } from 'effect';
 import { Server } from 'foldkit/experimental';
 
-import { init, routing, view } from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { BASE_HEADERS, answerNonReadMethod } from './http';
 import { urlToAppRoute } from './route';
 import { fromString } from 'foldkit/url';
@@ -37,7 +38,8 @@ export const renderPage = (request: Request): Promise<Server.EntryResult> =>
       }
 
       const application = yield* Server.renderToString(
-        { routing, init, view },
+        { block: ApplicationBlock, layer },
+        { routing: {} },
         {
           url: request.url,
         },

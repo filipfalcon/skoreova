@@ -1,14 +1,14 @@
 import { createKeyedLazy } from 'foldkit/html';
-import type { Document, Html, HtmlBuilder } from 'foldkit/html';
+import type { Document, Html } from 'foldkit/html';
 
+import { ApplicationComposition, type ApplicationViewBuilder } from './composition';
 import { footerView } from './footer';
 import { headerView } from './header';
 import { MAIN_CONTENT_ID } from './main-content';
 import { menuOverlayView } from './menu';
 import { SITE_ORIGIN, documentTitle } from './document-title';
-import type { Message } from './message';
 import type { Model } from './model';
-import { MountMotion, ObserveReveals } from './motion';
+import { MountMotion, ObserveReveals } from './mount';
 import { Policy } from './page';
 import { routePath } from './route';
 import {
@@ -47,7 +47,7 @@ const marqueeLazy = createKeyedLazy();
 const landingSections = (
   model: Model,
   rootKey: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<Html> => [
   heroLazy(rootKey, Hero.view, [h]),
   Story.view(model, h),
@@ -67,7 +67,7 @@ const landingSections = (
   Follow.view(model, h),
 ];
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
+export const view = ApplicationComposition.makeView((model, h): Document => {
   // Keyed on the page: navigating between the landing and the policy page
   // tears the motion mounts down and re-runs their setup against the page
   // actually on screen — the choreography's element lists are captured at
@@ -119,4 +119,4 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
       ],
     ),
   };
-};
+});

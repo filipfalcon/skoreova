@@ -1,7 +1,7 @@
 import type { Model } from './model';
 
 // The classes a keyed reveal target renders, straight from the Model (fed
-// by the ObserveReveals mount in motion.ts). Under reduced motion every
+// by the ObserveReveals mount in mount.ts). Under reduced motion every
 // target simply IS in — the observers aren’t even installed, and
 // styles.css quiets the transitions. Each site merges this into its own
 // h.Class (foldkit keeps ONE class attribute per element, last one wins —

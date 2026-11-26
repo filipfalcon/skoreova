@@ -1,15 +1,15 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { responsiveSource, screenHeader } from '../components';
 import { competitions } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 import { competitionRouter } from '../route';
 import { getStyleXAttributes } from '../stylex-attributes';
 import { BADGE_SIZE, styles } from '../styles/competitions';
 import { shared } from '../styles/shared';
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [

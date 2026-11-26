@@ -1,7 +1,7 @@
 // The studio’s Model, the record Entry, and the drawer state union.
 
 import { Schema } from 'effect';
-import { DatePicker, Dialog, Listbox, Tabs } from '@foldkit/ui';
+import { DatePickerBlock, DialogBlock, Listbox, Tabs } from '@foldkit/ui';
 import { AsyncData, Calendar } from 'foldkit';
 import { Field } from 'foldkit/fieldValidation';
 import { defineTaggedUnion } from 'foldkit/schema';
@@ -57,13 +57,13 @@ export type DrawerTab = typeof DrawerTab.Type;
 export const DRAWER_TABS_ID = 'drawer-tabs';
 // The annotation keeps the declaration emit portable (the inferred type would
 // reference foldkit internals — TS2883).
-export const DrawerTabs: ReturnType<typeof Tabs.create<DrawerTab>> = Tabs.create<DrawerTab>();
+export const DrawerTabsBlock: ReturnType<typeof Tabs.makeBlock<DrawerTab>> =
+  Tabs.makeBlock<DrawerTab>();
 
 // The multi-select Listbox behind every checkbox column filter. One shared
 // component pair; each column gets its own Model instance in
-// `filterListboxes` (see `initialFilterListboxes` in data.ts).
-export const FilterListbox: ReturnType<typeof Listbox.Multi.create<string>> =
-  Listbox.Multi.create<string>();
+// `filterListboxes`, created at boot (see `initFilterListboxes` in composition.ts).
+export const FilterListboxBlock = Listbox.Multi.makeBlock();
 
 // One column’s list filter, keyed by column name in `Model.filters` (an
 // absent key means "All"). Exact is a dropdown column’s single choice;
@@ -168,14 +168,14 @@ export const Model = Schema.Struct({
   filters: Schema.Record(Schema.String, ColumnFilter),
   // The profile drawer: closed, creating a new record, or editing one by id.
   drawer: DrawerState,
-  // The Dialog submodel presenting the drawer: the native <dialog> element,
+  // The Dialog Block presenting the drawer: the native <dialog> element,
   // its backdrop, focus trap, Escape handling, and scroll lock. `drawer` stays
   // the source of truth for WHAT is open; this owns HOW it is presented, so
   // every handler that opens/closes `drawer` threads the dialog alongside.
-  dialog: Dialog.Model,
-  // The drawer’s Tabs submodel (roving focus, activation mode). The active tab
+  dialog: DialogBlock.Model,
+  // The drawer’s Tabs Block (roving focus, activation mode). The active tab
   // itself is parent-owned: it lives on DrawerEditing’s `tab`.
-  tabs: Tabs.Model,
+  tabs: DrawerTabsBlock.Model,
   // Client-side id source for records created in the mock (the backend would
   // assign one). Monotonic so a created row gets a stable, unique id the
   // drawer and keyed lists can address.
@@ -222,20 +222,18 @@ export const Model = Schema.Struct({
   // Set when a shared record link couldn’t be resolved (e.g. a deleted team,
   // or a player not on the currently loaded page — see FetchTeamById).
   linkError: Schema.String,
-  // One multi-select Listbox submodel per checkbox filter column (see
+  // One multi-select Listbox Block per checkbox filter column (see
   // checkboxColumnLabels in data.ts), keyed by the column’s name. Only interaction state
   // lives here — the selection stays in `filters` as the excluded set.
-  filterListboxes: Schema.Record(Schema.String, Listbox.Multi.Model),
+  filterListboxes: Schema.Record(Schema.String, FilterListboxBlock.Model),
   // The active from/to range per date filter column (see dateColumnLabels in
   // data.ts), keyed by the column’s name. Absent key = no range set.
   dateFilters: Schema.Record(Schema.String, DateRangeFilter),
-  // One from/to pair of DatePicker submodels per date filter column. Only
-  // interaction state (popover, visible month) lives here — the selection is
-  // parent-owned in `dateFilters`. Empty until FetchToday resolves at boot,
-  // which is invisible: the pickers only render after sign-in.
-  dateFilterPickers: Schema.Record(
-    Schema.String,
-    Schema.Struct({ from: DatePicker.Model, to: DatePicker.Model }),
-  ),
+  // One DatePicker Block per bound of each date filter column, keyed by bound
+  // and column (see dateFilterKey in composition.ts). Only interaction state
+  // (popover, visible month) lives here — the selection is parent-owned in
+  // `dateFilters`. Empty until FetchToday resolves at boot, which is
+  // invisible: the pickers only render after sign-in.
+  dateFilterPickers: Schema.Record(Schema.String, DatePickerBlock.Model),
 });
 export type Model = typeof Model.Type;

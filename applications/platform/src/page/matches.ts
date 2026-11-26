@@ -1,9 +1,9 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { clubSectionLink, screenHeader, sectionLabel } from '../components';
 import { clubs, leagueCompetitions } from '../data';
 import type { Club } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 import { matchesRouter } from '../route';
 import { MATCHDAYS_PLAYED, fixtureSeed, leagueRounds, mockScore, roundDay } from '../schedule';
@@ -27,7 +27,7 @@ const roundDate = (round: number): string =>
   roundDay(round).toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
 
 // One club's whole season in the league panel's own row grammar, the round and its date leading each row. Played rounds carry the score, the rest "vs". Bounded — a league season is a dozen or two rows — so the screen holds it whole and the profile links here instead of folding it open.
-const clubSeasonPanel = (club: Club, h: HtmlBuilder<Message>): Html => {
+const clubSeasonPanel = (club: Club, h: ApplicationViewBuilder): Html => {
   const rows = leagueRounds(club.league).flatMap((matches, index) => {
     const match = matches.find(([home, away]) => home === club.name || away === club.name);
     if (match === undefined) return [];
@@ -70,7 +70,7 @@ const clubSeasonPanel = (club: Club, h: HtmlBuilder<Message>): Html => {
   );
 };
 
-const clubView = (club: Club, model: Model, h: HtmlBuilder<Message>): Html =>
+const clubView = (club: Club, model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [
@@ -94,7 +94,7 @@ const clubView = (club: Club, model: Model, h: HtmlBuilder<Message>): Html =>
     ],
   );
 
-const allLeaguesView = (model: Model, h: HtmlBuilder<Message>): Html =>
+const allLeaguesView = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [
@@ -130,7 +130,7 @@ const allLeaguesView = (model: Model, h: HtmlBuilder<Message>): Html =>
  * @param model The application Model.
  * @param h The builder the screen is drawn with.
  */
-export const view = (model: Model, h: HtmlBuilder<Message>): Html => {
+export const view = (model: Model, h: ApplicationViewBuilder): Html => {
   const club = filteredClub(model);
   return club === undefined ? allLeaguesView(model, h) : clubView(club, model, h);
 };

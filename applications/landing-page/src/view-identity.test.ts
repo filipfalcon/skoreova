@@ -2,10 +2,7 @@ import { Scene } from 'foldkit';
 import type { Html } from 'foldkit/html';
 import { expect, test } from 'vite-plus/test';
 
-import { landingModel } from './main.fixtures';
-import { Message, update } from './main';
-import { ObserveHeroPastHeader } from './motion';
-import * as Hero from './section/hero';
+import { ctaLink } from './cta';
 
 // A canary for the BUILD PIPELINE, not for this app’s code. @foldkit/vite-plugin
 // stamps every view result with the identity of the function that produced it,
@@ -25,23 +22,21 @@ const identityOf = (vnode: Html): unknown =>
   vnode === null ? undefined : Reflect.get(vnode, 'identity');
 
 // The builder comes from the frame that renders a view and cannot be
-// conjured, so the section is built inside a scene rather than called
-// directly, and the stamp is read off what that render produced.
+// conjured, so the call to action is built inside a scene rather than called
+// directly, and the stamp is read off what that render produced. It takes any
+// builder, so a host with no Messages of its own can render it.
 test('the vite plugin brands view results under test, as it does in a build', () => {
   let identity: unknown;
   Scene.scene(
     {
-      update,
+      update: (model: Record<string, never>, _message: never) => ({ model }),
       view: (_model, h) => {
-        const hero = Hero.view(h);
-        identity = identityOf(hero);
-        return { title: 'identity probe', body: hero };
+        const cta = ctaLink(h, { href: '#', size: 'small' }, ['Accept']);
+        identity = identityOf(cta);
+        return cta;
       },
     },
-    Scene.given(landingModel),
-    // The hero carries its past-header observer; its real effect needs a
-    // browser, and this scene exists only to read the stamp off the render.
-    Scene.Mount.resolve(ObserveHeroPastHeader, Message.DetectedHeroPastHeader({ past: false })),
+    Scene.given({}),
   );
-  expect(identity).toBe('src/section/hero.ts#view');
+  expect(identity).toBe('src/cta.ts#ctaLink');
 });

@@ -1,8 +1,10 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { beforeAll, expect, test } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 
-import { Model, init, routing, subscriptions, update, view } from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
+import { routing } from './routing';
 import './styles.css';
 
 // A browser-mode integration test: it mounts the real app into a real DOM so
@@ -34,12 +36,9 @@ beforeAll(async () => {
   document.body.appendChild(root);
 
   Runtime.run(
-    Runtime.makeApplication({
-      Model,
-      init,
-      update,
-      view,
-      subscriptions,
+    Program.make({
+      block: ApplicationBlock,
+      layer,
       container: root,
       routing,
     }),

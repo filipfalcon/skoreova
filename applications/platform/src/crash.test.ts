@@ -3,7 +3,7 @@ import { Scene } from 'foldkit';
 import { describe, test } from 'vite-plus/test';
 
 import { crashView } from './crash';
-import { welcomeModel } from './main.fixtures';
+import { welcomeModel } from './model.fixtures';
 import type { Model } from './model';
 
 const error = new Error('view threw at /clubs');

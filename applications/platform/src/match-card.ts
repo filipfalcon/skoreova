@@ -1,9 +1,9 @@
 import { Match as EffectMatch, Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { clubRowFace, clubStanding } from './data';
 import type { Match, MatchState } from './data';
-import type { Message } from './message';
 import { matchesRouter } from './route';
 import { responsiveSource } from './components';
 import { getStyleXAttributes } from './stylex-attributes';
@@ -48,7 +48,7 @@ const side = (
   team: string,
   goals: string,
   nameStyle: StyleXStyle,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const face = clubRowFace(team);
   return h.div(
@@ -134,7 +134,7 @@ const spokenLabel = (match: Match): string => {
 // The separator is × (U+00D7), the mark a fixture is written with. Not the
 // letter x, which a screen reader would spell out and a font would set as a
 // letterform rather than as an operator.
-const headline = (match: Match, h: HtmlBuilder<Message>): Html => {
+const headline = (match: Match, h: ApplicationViewBuilder): Html => {
   const nameOf = (team: string): string => {
     const face = clubRowFace(team);
     return face?.displayName === '' || face === undefined ? team : face.displayName;
@@ -148,7 +148,7 @@ const headline = (match: Match, h: HtmlBuilder<Message>): Html => {
 // The crests, small, riding above the headline. Only the ones we actually
 // hold: a side with no badge simply does not add one, rather than reserving
 // an empty square — nothing here is a column, so nothing has to line up.
-const heroCrests = (match: Match, h: HtmlBuilder<Message>): Html =>
+const heroCrests = (match: Match, h: ApplicationViewBuilder): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.heroCrests)],
     [match.home, match.away].flatMap((team) => {
@@ -174,7 +174,7 @@ const heroCrests = (match: Match, h: HtmlBuilder<Message>): Html =>
 export const matchCard = (
   match: Match,
   variant: MatchCardVariant,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const isHero = variant.kind === 'hero';
   const [homeGoals, awayGoals] = goalsOf(match.state);
@@ -368,7 +368,7 @@ export const matchCard = (
 // applies to it: with no date set the card says only that there are no
 // matches this week and says nothing about when that changes. It does not
 // print a guess, a dash, or a "date to be confirmed".
-export const returnsCard = (date: string, h: HtmlBuilder<Message>): Html =>
+export const returnsCard = (date: string, h: ApplicationViewBuilder): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.card, styles.compactCard, compactSurface, styles.pauseCard)],
     [

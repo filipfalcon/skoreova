@@ -1,10 +1,12 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { beforeAll, expect, test } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { logoWords } from './data';
 import { fittingLogoWords } from './header';
-import { Model, init, routing, update, view } from './main';
+import { routing } from './routing';
 import './styles.css';
 
 // The bar is exactly the header-height token, 4rem, with no rule under it, and everything that stops
@@ -45,7 +47,14 @@ beforeAll(async () => {
   root.id = 'root';
   document.body.appendChild(root);
 
-  Runtime.run(Runtime.makeApplication({ Model, init, update, view, container: root, routing }));
+  Runtime.run(
+    Program.make({
+      block: ApplicationBlock,
+      layer,
+      container: root,
+      routing,
+    }),
+  );
 
   await waitUntil(() => document.querySelector('header') !== null);
 });

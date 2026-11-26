@@ -1,8 +1,12 @@
-import { RadioGroup } from '@foldkit/ui';
 import { Option, Schema } from 'effect';
 
+import {
+  CompetitionRadioGroupBlock,
+  EditionRadioGroupBlock,
+  ScopeRadioGroupBlock,
+} from './radio-groups';
 import { AppRoute } from './route';
-import { AppToast } from './toast';
+import { AppToastBlock } from './toast';
 import { FEED_ATTENDANCE, FEED_FEATURED_MATCHES, FEED_TOP_SCORERS, FEED_LABEL } from './widgets';
 
 // A MOCK of the platform: the shell, the navigation, and every screen are
@@ -105,14 +109,14 @@ export const Model = Schema.Struct({
   // Which competition the profile's COMPETITIONS section shows. The league is every club's default and what a fresh profile opens on; kept across a hash jump within the profile.
   competitionTab: CompetitionKind,
   // The competition picker's own state, on the scope picker's terms: the committed tab stays in `competitionTab` above.
-  competitionGroup: RadioGroup.Model,
+  competitionGroup: CompetitionRadioGroupBlock.Model,
   // The scope picker's own state. It owns keyboard focus; the committed
   // scope stays in `scorerScope` above and is handed back to the group as a
   // view input, so the selection has exactly one owner.
-  scopeGroup: RadioGroup.Model,
+  scopeGroup: ScopeRadioGroupBlock.Model,
   // The edition picker's own state, on the same terms — the committed
   // edition lives in `competitionEdition`.
-  editionGroup: RadioGroup.Model,
+  editionGroup: EditionRadioGroupBlock.Model,
   // Whether the visitor is SIGNED IN, which is the whole of what makes `/`
   // two pages: signed out it is the landing, signed in it is Her Game. No
   // message sets this yet, so it holds its initial value until accounts land
@@ -142,7 +146,7 @@ export const Model = Schema.Struct({
   // What the last follow toggle did, in a sentence for assistive tech ("Following Sparta Praha"): the button's own state is the visible confirmation, and this is its spoken one. None until a toggle, and cleared on leaving the page.
   followNotice: Schema.Option(Schema.String),
   // The toast stack's own state, for an action whose result is not visible on screen. Nothing shows one yet; a follow confirms itself in the button. Survives a route change: a toast shown on one page still reads on the next.
-  toasts: AppToast.Model,
+  toasts: AppToastBlock.Model,
 });
 export type Model = typeof Model.Type;
 

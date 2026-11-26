@@ -2,7 +2,8 @@ import { Effect, Option } from 'effect';
 import { Server } from 'foldkit/experimental';
 import { fromString } from 'foldkit/url';
 
-import { init, routing, view } from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { BASE_HEADERS, answerNonReadMethod } from './http';
 import { urlToAppRoute } from './route';
 
@@ -16,7 +17,7 @@ import { urlToAppRoute } from './route';
 // same `init` with the same URL and rebuilds the same Model. Reduced motion is
 // the one thing the server cannot know, and it arrives through the
 // reducedMotion subscription rather than riding in as a Flag; see the note on
-// `init` in main.ts.
+// `init` in init.ts.
 //
 // Commands do NOT run in a server render. `init` returns none, so there is
 // nothing here to lose.
@@ -37,7 +38,8 @@ export const renderPage = (request: Request): Promise<Server.EntryResult> =>
       }
 
       const application = yield* Server.renderToString(
-        { routing, init, view },
+        { block: ApplicationBlock, layer },
+        { routing: {} },
         {
           url: request.url,
         },

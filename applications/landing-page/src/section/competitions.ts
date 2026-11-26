@@ -1,5 +1,6 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import duoImage from '../assets/duo.webp';
 import clsx from 'clsx';
 
@@ -11,10 +12,9 @@ import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import { competitions, platformUrl } from '../data';
 import type { Competition } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 
-const competitionCard = (model: Model, competition: Competition, h: HtmlBuilder<Message>): Html =>
+const competitionCard = (model: Model, competition: Competition, h: ApplicationViewBuilder): Html =>
   h.article(
     [
       // From sm to lg the card is a media row — a 2/5 photo with the label
@@ -127,7 +127,7 @@ const competitionCard = (model: Model, competition: Competition, h: HtmlBuilder<
     ],
   );
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [
       h.Id('battling-through'),

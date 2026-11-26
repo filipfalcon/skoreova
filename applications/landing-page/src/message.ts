@@ -1,4 +1,3 @@
-import { RadioGroup } from '@foldkit/ui';
 import { Schema } from 'effect';
 import { defineMessageUnion } from 'foldkit/message';
 import { UrlRequest } from 'foldkit/navigation';
@@ -21,12 +20,6 @@ export const Message = defineMessageUnion({
   CompletedNavigate: {},
   CompletedLandOnLink: {},
   CompletedLoad: {},
-  // The league filter is a Submodel, so its Messages arrive wrapped. The
-  // COMMITTED league does not travel this way — it arrives as a `Selected`
-  // OutMessage and lands in `mapLeague`.
-  GotMapLeagueGroupMessage: {
-    message: RadioGroup.Message,
-  },
   OpenedMapClub: { slug: Schema.String },
   // Closes the open club card.
   ClosedMapClub: {},
@@ -38,13 +31,13 @@ export const Message = defineMessageUnion({
   FailedMountMotion: { reason: Schema.String },
   // Reports whether the hero has scrolled up under the fixed header — `past`
   // drives the header’s persistent CTA in the Model. See ObserveHeroPastHeader
-  // in motion.ts.
+  // in mount.ts.
   DetectedHeroPastHeader: { past: Schema.Boolean },
   // One reveal-observer notification, already resolved to reveal keys: which
   // targets entered the viewport (render `.is-in`), which left (back to
   // rest), and which must stand fully DRAWN — a pen that finished its lap
   // (transitionend) or a downward-only pen re-entered from below. See
-  // ObserveReveals in motion.ts.
+  // ObserveReveals in mount.ts.
   // The idle subscription's reports: an idle turn came (after half a minute
   // without scroll, pointer, key or touch activity, then every 15 seconds);
   // the turn's 3 seconds ran out; activity came back.

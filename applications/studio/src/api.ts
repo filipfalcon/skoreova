@@ -1,6 +1,5 @@
 import { Effect, Schema, String, pipe } from 'effect';
 import { HttpClient } from 'effect/http';
-import { Http } from 'foldkit';
 
 import type { Section } from './section';
 
@@ -57,14 +56,14 @@ export const paginatedUrl = (path: string, page: number): string =>
 
 // The one GET → status check → JSON → schema decode pipeline every fetch
 // Command goes through (each endpoint used to hand-roll this same chain
-// around raw fetch). Requests run through Effect’s HttpClient on foldkit’s
-// Fetch-backed layer; every failure — transport, non-2xx status, malformed
-// JSON, schema mismatch — is normalized to a plain Error whose message the
-// Failed* messages carry as their reason.
+// around raw fetch). Requests run through Effect’s HttpClient, which the
+// application's root provides (services.ts); every failure — transport,
+// non-2xx status, malformed JSON, schema mismatch — is normalized to a plain
+// Error whose message the Failed* messages carry as their reason.
 export const getDecoded = <Decoded>(
   url: string,
   schema: Schema.ConstraintDecoder<Decoded>,
-): Effect.Effect<Decoded, Error> =>
+): Effect.Effect<Decoded, Error, HttpClient.HttpClient> =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
     const response = yield* client.get(url);
@@ -77,5 +76,4 @@ export const getDecoded = <Decoded>(
     Effect.mapError((error) =>
       error instanceof Error ? error : new Error(globalThis.String(error)),
     ),
-    Effect.provide(Http.layer),
   );

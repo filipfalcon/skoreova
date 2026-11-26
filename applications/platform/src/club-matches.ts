@@ -1,11 +1,11 @@
 import { Array, Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { clubSection, clubSectionLink, responsiveSource } from './components';
 import type { ClubSectionEntry } from './components';
 import { clubs } from './data';
 import type { Club } from './data';
-import type { Message } from './message';
 import { matchesRouter } from './route';
 import {
   MATCHDAYS_PLAYED,
@@ -158,7 +158,7 @@ const kickoffOf = (target: Club, match: ClubMatch): string =>
   kickoffFor(fixtureSeed(target.league, match.round, match.home, match.away));
 
 // A team's crest, or an empty slot of its size where the team has none: the row prints the name beside it, so the slot never has to stand in for it.
-const crest = (team: string, h: HtmlBuilder<Message>): Html =>
+const crest = (team: string, h: ApplicationViewBuilder): Html =>
   Option.match(
     Option.map(clubForTeam(team), ({ logo }) => logo),
     {
@@ -183,7 +183,7 @@ const crest = (team: string, h: HtmlBuilder<Message>): Html =>
  * @param right What the row ends on.
  * @param h The builder the row is drawn with.
  */
-const teamRow = (team: string, right: Html, h: HtmlBuilder<Message>): Html =>
+const teamRow = (team: string, right: Html, h: ApplicationViewBuilder): Html =>
   h.span(
     [...getStyleXAttributes(h, styles.teamRow)],
     [crest(team, h), h.span([...getStyleXAttributes(h, styles.teamName)], [team]), right],
@@ -192,7 +192,7 @@ const teamRow = (team: string, right: Html, h: HtmlBuilder<Message>): Html =>
 const teams = (
   match: ClubMatch,
   toRight: (team: string, isHome: boolean) => Html,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.span(
     [...getStyleXAttributes(h, styles.teams)],
@@ -215,7 +215,7 @@ const teams = (
 // club (no per-match route exists yet). Its name reads the match once, whole;
 // the visual parts are hidden from assistive tech so nothing is announced
 // twice.
-const nextMatch = (target: Club, entry: PlayedMatch, h: HtmlBuilder<Message>): Html => {
+const nextMatch = (target: Club, entry: PlayedMatch, h: ApplicationViewBuilder): Html => {
   const { match } = entry;
   const kickoff = kickoffOf(target, match);
   const maybeVenue = venueOf(match.home);
@@ -288,7 +288,10 @@ const COUNT_WORDS = ['none', 'one', 'two', 'three', 'four', 'five'] as const;
 // the accent, which is not a data colour. The row's label carries the run in
 // words and says which end is newest, so a screen reader hears it once and
 // reads it the right way round.
-const formRow = (form: ReadonlyArray<PlayedMatch>, h: HtmlBuilder<Message>): ReadonlyArray<Html> =>
+const formRow = (
+  form: ReadonlyArray<PlayedMatch>,
+  h: ApplicationViewBuilder,
+): ReadonlyArray<Html> =>
   Array.match(Array.map(form, resultOf), {
     onEmpty: () => [],
     onNonEmpty: (run) => [
@@ -337,7 +340,7 @@ const lastResult = (
   entry: PlayedMatch,
   form: ReadonlyArray<PlayedMatch>,
   isAfterTicket: boolean,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const { match } = entry;
   const opponent = teamName(entry.isHome ? match.away : match.home);
@@ -400,7 +403,7 @@ const lastResult = (
 export const matchesSection = (
   target: Club,
   selection: MatchesSelection,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<Html> => {
   if (!hasMatches(selection)) return [];
   const { maybeLast, maybeNext, form } = selection;
@@ -449,5 +452,5 @@ export const matchesSection = (
  * @param target The club.
  * @param h The builder the section is drawn with.
  */
-export const clubMatchesSection = (target: Club, h: HtmlBuilder<Message>): ReadonlyArray<Html> =>
+export const clubMatchesSection = (target: Club, h: ApplicationViewBuilder): ReadonlyArray<Html> =>
   matchesSection(target, selectMatches(clubSeason(target)), h);

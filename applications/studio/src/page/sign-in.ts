@@ -1,12 +1,13 @@
 import { Button, Input } from '@foldkit/ui';
-import type { Document, HtmlBuilder } from 'foldkit/html';
+import type { Document } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import loginBackground from '../assets/login-background.jpg';
 import { Message } from '../message';
 import type { Model } from '../model';
 import { cardStyle, chipStyle, inputStyle, submitStyle } from '../styles';
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Document => {
+export const view = (model: Model, h: ApplicationViewBuilder): Document => {
   // The credential inputs only exist while signed out; this view never
   // renders otherwise, so the fallbacks are just for totality.
   const emailInput = model.session._tag === 'Anonymous' ? model.session.emailInput : '';

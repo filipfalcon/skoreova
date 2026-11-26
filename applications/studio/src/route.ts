@@ -16,7 +16,7 @@ import { Section } from './section';
 // - Record is `/<section>/<id>` — one record’s drawer open, addressed by its
 //   server id. Only Clubs/Nationals can be resolved by id when they aren’t
 //   loaded yet (GET /teams/{id}); every other section’s deep link falls back
-//   to the section list — see applyRoute’s Record branch in main.ts.
+//   to the section list — see applyRoute’s Record branch in update.ts.
 export const AppRoute = defineRouteUnion({
   Home: {},
   Section: { section: Section },

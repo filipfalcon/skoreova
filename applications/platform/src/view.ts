@@ -5,8 +5,9 @@
 
 import * as stylex from '@stylexjs/stylex';
 import { Array, Match, Option } from 'effect';
-import type { Document, Html, HtmlBuilder } from 'foldkit/html';
+import type { Document, Html } from 'foldkit/html';
 
+import { ApplicationComposition, type ApplicationViewBuilder, ToastBinding } from './composition';
 import { headerView } from './components';
 import {
   type Club,
@@ -20,9 +21,8 @@ import {
 import { documentTitle } from './document-title';
 import { routePath } from './route';
 import { SITE_ORIGIN } from './site';
-import { Message } from './message';
 import type { Model } from './model';
-import { AppToast, TOAST_ID } from './toast';
+import { TOAST_ID } from './toast';
 import {
   ClubProfile,
   Clubs,
@@ -57,7 +57,7 @@ const openCompetition = (model: Model): Option.Option<Competition> =>
     (candidate) => candidate.slug === routeCompetitionSlug(model.route),
   );
 
-const screenView = (model: Model, h: HtmlBuilder<Message>): Html => {
+const screenView = (model: Model, h: ApplicationViewBuilder): Html => {
   // An unknown PATH names itself — only unknown club/competition SLUGS
   // still fall back to their directory screen (see openClub below).
   if (model.route._tag === 'NotFound') return NotFound.view(model.route.path, h);
@@ -80,7 +80,7 @@ const screenView = (model: Model, h: HtmlBuilder<Message>): Html => {
   );
 };
 
-const shellView = (model: Model, h: HtmlBuilder<Message>): Html =>
+const shellView = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.shell)],
     [
@@ -122,19 +122,19 @@ const shellView = (model: Model, h: HtmlBuilder<Message>): Html =>
         ],
       ),
       // THE TOAST STACK — the passing confirmations, at the bottom of the viewport above the safe area, on the lifted ink with paper text: no shadow, no radius, the platform's own idiom. The stack's list is the library's; the entry inside it is ours.
-      h.submodel({
-        slotId: TOAST_ID,
-        model: model.toasts,
-        view: AppToast.view,
-        toParentMessage: (message) => Message.GotToastMessage({ message }),
-        viewInputs: {
-          position: 'BottomCenter',
-          ariaLabel: 'Notifications',
-          containerClassName: toastStackClass,
-          entryToView: (entry) =>
-            h.div([...getStyleXAttributes(h, styles.toast)], [entry.payload.text]),
-        },
-      }),
+      h.block(
+        ToastBinding.embedView({
+          slotId: TOAST_ID,
+          model: model.toasts,
+          viewInputs: {
+            position: 'BottomCenter',
+            ariaLabel: 'Notifications',
+            containerClassName: toastStackClass,
+            entryToView: (entry) =>
+              h.div([...getStyleXAttributes(h, styles.toast)], [entry.payload.text]),
+          },
+        }),
+      ),
     ],
   );
 
@@ -144,11 +144,11 @@ const shellView = (model: Model, h: HtmlBuilder<Message>): Html =>
 // between one page and an unbounded family of copies. The view states it
 // because Foldkit writes only what a view supplies: the server render puts it
 // in the markup a crawler reads, and each client-side route change moves it.
-export const view = (model: Model, h: HtmlBuilder<Message>): Document => ({
+export const view = ApplicationComposition.makeView((model, h): Document => ({
   title: documentTitle(model.route),
   canonical: `${SITE_ORIGIN}${routePath(model.route)}`,
   ogUrl: `${SITE_ORIGIN}${routePath(model.route)}`,
   // American English, the language every string in this app is written in. The server render stamps it on <html>, so a crawler reads it in the served document, and the runtime keeps it there.
   lang: 'en-US',
   body: h.div([...getStyleXAttributes(h, styles.page)], [shellView(model, h)]),
-});
+}));

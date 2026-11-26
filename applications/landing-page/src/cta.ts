@@ -7,7 +7,6 @@ import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
 import { cta } from './cta.stylex';
 import { displayCut } from './display-cut';
 import { focusRing } from './focus-ring';
-import type { Message } from './message';
 import { type StyleXStyle, getStyleXAttributes } from './stylex-attributes';
 
 const HOVER = '@media (hover: hover)';
@@ -109,14 +108,14 @@ const styles = stylex.create({
  *   place of the size's own, and the attributes and styles its context adds.
  * @param children - The label, and anything set beside it.
  */
-export const ctaLink = (
-  h: HtmlBuilder<Message>,
+export const ctaLink = <ParentMessage>(
+  h: HtmlBuilder<ParentMessage>,
   options: {
     readonly href: string;
     readonly size: CtaSize;
     readonly variant?: CtaVariant;
     readonly blockSize?: string;
-    readonly attributes?: ReadonlyArray<Attribute<Message>>;
+    readonly attributes?: ReadonlyArray<Attribute<ParentMessage>>;
     readonly styles?: ReadonlyArray<StyleXStyle>;
   },
   children: ReadonlyArray<Html | string>,

@@ -4,8 +4,9 @@ import { layout } from '@skoreova/design/scale.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Option } from 'effect';
 import clsx from 'clsx';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { platformArrow, styles as arrowStyles } from './arrow';
 import { container } from './container';
 import { menuEntries, platformUrl, socialChannels } from './data';
@@ -53,7 +54,7 @@ export const styles = stylex.create({
 // to the toggle (FocusMenuToggle), and the toggle carries
 // AriaExpanded/AriaControls. If Ui.Dialog ever grows a fullscreen variant,
 // this is the first candidate to fold in.
-export const menuOverlayView = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const menuOverlayView = (model: Model, h: ApplicationViewBuilder): Html =>
   h.nav(
     [
       h.Id('menu-overlay'),

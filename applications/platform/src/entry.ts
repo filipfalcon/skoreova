@@ -1,20 +1,19 @@
 import '@fontsource/anton/400.css';
 import '@fontsource-variable/archivo/index.css';
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { crashView } from './crash';
-import { Message, Model, init, routing, subscriptions, update, view } from './main';
+import { routing } from './routing';
 
-const application = Runtime.makeApplication({
-  Model,
-  init,
-  update,
-  view,
+const program = Program.make({
+  block: ApplicationBlock,
+  layer,
   container: document.getElementById('root'),
   routing,
-  subscriptions,
   crash: { view: crashView },
-  devTools: { Message },
+  devTools: { dispatch: true },
 });
 
 // HYDRATE, not run: the document arrives already rendered, so the client
@@ -23,4 +22,4 @@ const application = Runtime.makeApplication({
 // a page from another deployment rather than adopting markup whose shape it
 // only appears to share. The Foldkit plugin compiles one id into both bundles
 // of a build, so neither entry passes it.
-Runtime.hydrate(application);
+Runtime.hydrate(program);

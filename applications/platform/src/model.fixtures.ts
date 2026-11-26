@@ -1,14 +1,25 @@
-import { RadioGroup } from '@foldkit/ui';
-import { Option } from 'effect';
+import { Effect, Option } from 'effect';
+import { Story } from 'foldkit';
+import { fromString } from 'foldkit/url';
 
-import { Model } from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
+import { Model } from './model';
 import { DEFAULT_FEED_BLOCKS, DEFAULT_NEXT_FEED_KEY, feedKey } from './model';
 import { AppRoute } from './route';
-import { COMPETITION_GROUP_ID, EDITION_GROUP_ID, SCOPE_GROUP_ID } from './radio-groups';
-import { AppToast, TOAST_DURATION, TOAST_ID } from './toast';
 import { FEED_FEATURED_MATCHES, FEED_LABEL } from './widgets';
 
-// The boot model — mirrors `initialModel` in main.ts (kept here so a fixture
+// The Models its Bindings give the UI children, as the real `init` builds them for the home route.
+const children = await Effect.runPromise(
+  Story.withBlock({ block: ApplicationBlock, layer }, (application) => {
+    const { competitionGroup, scopeGroup, editionGroup, toasts } = application.init(
+      Option.getOrThrow(fromString('https://skoreova.example/')),
+    ).model;
+    return { competitionGroup, scopeGroup, editionGroup, toasts };
+  }),
+);
+
+// The boot model — mirrors the Model `init` builds (kept here so a fixture
 // tweak can never quietly reshape the app’s real starting state). Every screen
 // derives from this by spreading over the route (and any other differing
 // field).
@@ -27,9 +38,9 @@ export const welcomeModel = Model.make({
   expandedClubSections: [],
   activeClubSection: Option.none(),
   competitionTab: 'League',
-  competitionGroup: RadioGroup.init({ id: COMPETITION_GROUP_ID }),
-  scopeGroup: RadioGroup.init({ id: SCOPE_GROUP_ID }),
-  editionGroup: RadioGroup.init({ id: EDITION_GROUP_ID }),
+  competitionGroup: children.competitionGroup,
+  scopeGroup: children.scopeGroup,
+  editionGroup: children.editionGroup,
   isSignedIn: false,
   feedBlocks: DEFAULT_FEED_BLOCKS,
   isFeedEditing: false,
@@ -37,7 +48,7 @@ export const welcomeModel = Model.make({
   isWidgetAddRefused: false,
   nextFeedKey: DEFAULT_NEXT_FEED_KEY,
   followNotice: Option.none(),
-  toasts: AppToast.init({ id: TOAST_ID, defaultDuration: TOAST_DURATION }),
+  toasts: children.toasts,
 });
 
 // The feed mid-manage, where every block it carries is offering to leave.

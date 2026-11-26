@@ -1,9 +1,11 @@
 import { Button, Dialog } from '@foldkit/ui';
 import { Array, Match, Option } from 'effect';
 import { AsyncData } from 'foldkit';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
-import { CHART_HOST_ID, MountChart, POINTS_CHART_HOST_ID } from '../command';
+import { type ApplicationViewBuilder, DialogBinding, TabsBinding } from '../composition';
+import { CHART_HOST_ID, POINTS_CHART_HOST_ID } from '../command';
+import { MountChart } from '../mount';
 import type { Column } from '../api';
 import {
   countryFlags,
@@ -19,7 +21,7 @@ import {
   unsatisfiedColumns,
 } from '../data';
 import { Message } from '../message';
-import { DrawerTabs, LogEntry } from '../model';
+import { LogEntry } from '../model';
 import type { DrawerTab, Model } from '../model';
 import type { Section } from '../section';
 import {
@@ -41,7 +43,7 @@ import {
 
 const drawerTabs: ReadonlyArray<DrawerTab> = ['Overview', 'Persistency', 'History'];
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html => {
+export const view = (model: Model, h: ApplicationViewBuilder): Html => {
   const drawerState = model.drawer;
   const creating = drawerState._tag === 'Creating';
   // The record being edited, resolved by id (undefined while creating/closed
@@ -498,47 +500,47 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html => {
       Match.exhaustive,
     );
 
-  // The tab bar and the active panel, through the Ui.Tabs submodel (roving
+  // The tab bar and the active panel, through the Ui.Tabs Block (roving
   // focus, arrow-key navigation, tab/tabpanel wiring). Only the active panel
   // renders, so the Overview chart host remounts — and its OnMount refires —
   // on every switch back to it.
   const tabsView = (): Html =>
-    h.submodel({
-      slotId: 'drawer-tabs',
-      model: model.tabs,
-      view: DrawerTabs.view,
-      viewInputs: {
-        tabs: drawerTabs,
-        selectedValue: tab,
-        ariaLabel: 'Record tabs',
-        toView: (render) =>
-          h.div(
-            [h.Class('contents')],
-            [
-              h.nav(
-                [...render.tablist, h.Class('flex gap-1 border-b border-neutral-200 px-6 pt-3')],
-                render.tabs.map((tabInfo) =>
-                  h.button(
-                    [
-                      ...tabInfo.tab,
-                      h.Class(tabInfo.isActive ? drawerTabActiveStyle : drawerTabStyle),
-                    ],
-                    [tabInfo.value],
+    h.block(
+      TabsBinding.embedView({
+        slotId: 'drawer-tabs',
+        model: model.tabs,
+        viewInputs: {
+          tabs: drawerTabs,
+          selectedValue: tab,
+          ariaLabel: 'Record tabs',
+          toView: (render) =>
+            h.div(
+              [h.Class('contents')],
+              [
+                h.nav(
+                  [...render.tablist, h.Class('flex gap-1 border-b border-neutral-200 px-6 pt-3')],
+                  render.tabs.map((tabInfo) =>
+                    h.button(
+                      [
+                        ...tabInfo.tab,
+                        h.Class(tabInfo.isActive ? drawerTabActiveStyle : drawerTabStyle),
+                      ],
+                      [tabInfo.value],
+                    ),
                   ),
                 ),
-              ),
-              h.div(
-                [
-                  ...(render.tabs[render.activeIndex]?.panel ?? []),
-                  h.Class('flex min-h-0 flex-1 flex-col'),
-                ],
-                [tabContent()],
-              ),
-            ],
-          ),
-      },
-      toParentMessage: (message) => Message.GotTabsMessage({ message }),
-    });
+                h.div(
+                  [
+                    ...(render.tabs[render.activeIndex]?.panel ?? []),
+                    h.Class('flex min-h-0 flex-1 flex-col'),
+                  ],
+                  [tabContent()],
+                ),
+              ],
+            ),
+        },
+      }),
+    );
 
   // The panel’s content, laid out with the Dialog’s attribute bundles: the
   // heading carries the accessible name (`title`), the type pill the
@@ -635,32 +637,32 @@ export const view = (model: Model, h: HtmlBuilder<Message>): Html => {
         ]
       : [];
 
-  return h.submodel({
-    slotId: 'record-drawer',
-    model: model.dialog,
-    view: Dialog.view,
-    viewInputs: {
-      // The type pill renders the description the dialog points at.
-      hasDescription: true,
-      toView: (render) =>
-        h.dialog(
-          [...render.dialog],
-          render.isVisible
-            ? [
-                h.div([...render.backdrop, h.Class('fixed inset-0 bg-black/30')]),
-                h.aside(
-                  [
-                    ...render.panel,
-                    h.Class(
-                      'fixed right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl',
-                    ),
-                  ],
-                  panel(render),
-                ),
-              ]
-            : [],
-        ),
-    },
-    toParentMessage: (message) => Message.GotDialogMessage({ message }),
-  });
+  return h.block(
+    DialogBinding.embedView({
+      slotId: 'record-drawer',
+      model: model.dialog,
+      viewInputs: {
+        // The type pill renders the description the dialog points at.
+        hasDescription: true,
+        toView: (render) =>
+          h.dialog(
+            [...render.dialog],
+            render.isVisible
+              ? [
+                  h.div([...render.backdrop, h.Class('fixed inset-0 bg-black/30')]),
+                  h.aside(
+                    [
+                      ...render.panel,
+                      h.Class(
+                        'fixed right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl',
+                      ),
+                    ],
+                    panel(render),
+                  ),
+                ]
+              : [],
+          ),
+      },
+    }),
+  );
 };

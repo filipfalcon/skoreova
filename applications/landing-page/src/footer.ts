@@ -1,11 +1,11 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { container } from './container';
 import { getStyleXAttributesWith } from './stylex-attributes';
-import type { Message } from './message';
 import { policyRouter } from './route';
 
-export const footerView = (isMenuOpen: boolean, h: HtmlBuilder<Message>): Html =>
+export const footerView = (isMenuOpen: boolean, h: ApplicationViewBuilder): Html =>
   h.footer(
     [
       // Isolated like <main>, so its stacking stays within the content layer.

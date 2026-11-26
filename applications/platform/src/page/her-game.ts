@@ -1,7 +1,8 @@
 import { Array, Match, Number, Option } from 'effect';
 import { Button, Disclosure, Input } from '@foldkit/ui';
-import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
+import type { Attribute, Html } from 'foldkit/html';
 
+import type { ApplicationMessage, ApplicationViewBuilder } from '../composition';
 import banikOstravaLogo from '../assets/clubs/BanikOstrava.png?emblem';
 import slaviaPrahaLogo from '../assets/clubs/SlaviaPraha.png?emblem';
 import spartaPrahaLogo from '../assets/clubs/SpartaPraha.png?emblem';
@@ -9,7 +10,8 @@ import viktoriaPlzenLogo from '../assets/clubs/ViktoriaPlzen.png?emblem';
 import domesticCupBadge from '../assets/competitions/domestic-cup.png?emblem';
 import firstLeagueBadge from '../assets/competitions/first-league.png?emblem';
 import uwclBadge from '../assets/competitions/uwcl.png?emblem';
-import { ObserveTrendingScroll, TRENDING_TRACK_ID } from '../command';
+import { TRENDING_TRACK_ID } from '../command';
+import { ObserveTrendingScroll } from '../mount';
 import { chipHeading, responsiveSource, tapeArrow, tickerSpark } from '../components';
 import { clubs, competitions, officials, savedCharts, trending } from '../data';
 import { TRENDING_ADVANCE_MS } from '../subscription';
@@ -82,7 +84,7 @@ const newContent: ReadonlyArray<RecentEntry> = [
 
 // NEW CONTENT — the same pink-chip section grammar as Trending/Goals/
 // Attendance, with the list riding in a paper panel beneath.
-const newContentPanel = (h: HtmlBuilder<Message>): Html =>
+const newContentPanel = (h: ApplicationViewBuilder): Html =>
   h.section(
     [...getStyleXAttributes(h, styles.section)],
     [
@@ -125,7 +127,7 @@ const newContentPanel = (h: HtmlBuilder<Message>): Html =>
 // tick subscription too, so a swipe restarts line and timer together. Hidden from
 // assistive tech (it announces nothing the advance itself does not do) and
 // absent entirely for a reduced-motion reader, whose track never auto-moves.
-const trendingCountdownLine = (model: Model, h: HtmlBuilder<Message>): Html =>
+const trendingCountdownLine = (model: Model, h: ApplicationViewBuilder): Html =>
   model.prefersReducedMotion
     ? h.empty
     : h.div(
@@ -147,7 +149,7 @@ const trendingCountdownLine = (model: Model, h: HtmlBuilder<Message>): Html =>
 
 const trendingTiles = (
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   withPin = true,
   isFirst = false,
 ): Html =>
@@ -197,7 +199,7 @@ const statGrid = (
   entries: ReadonlyArray<StatEntry>,
   model: Model,
   withPin: boolean,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.div(
     [...getStyleXAttributes(h, styles.statGrid)],
@@ -219,16 +221,16 @@ const statBoard = (
   noun: string,
   entries: ReadonlyArray<StatEntry>,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.section(
     [...getStyleXAttributes(h, styles.section)],
     [chipHeading(title, h), statGrid(noun, entries, model, true, h)],
   );
 
-const goalsTiles = (model: Model, h: HtmlBuilder<Message>): Html =>
+const goalsTiles = (model: Model, h: ApplicationViewBuilder): Html =>
   statBoard('Goals', 'goals', goals, model, h);
-const attendanceTiles = (model: Model, h: HtmlBuilder<Message>): Html =>
+const attendanceTiles = (model: Model, h: ApplicationViewBuilder): Html =>
   statBoard('Attendance', 'attendance', attendance, model, h);
 
 // The LIVE TICKER, stock-market style (user call): QUOTES ONLY — every
@@ -254,7 +256,7 @@ const tape: ReadonlyArray<TapeQuote> = tickerQuotes.map((quote) => ({
   isUp: quote.isUp,
 }));
 
-const quoteView = (entry: TapeQuote, h: HtmlBuilder<Message>): ReadonlyArray<Html> => [
+const quoteView = (entry: TapeQuote, h: ApplicationViewBuilder): ReadonlyArray<Html> => [
   h.span(
     [...getStyleXAttributes(h, shared.display, styles.quote)],
     [
@@ -274,7 +276,7 @@ const quoteView = (entry: TapeQuote, h: HtmlBuilder<Message>): ReadonlyArray<Htm
   tickerSpark,
 ];
 
-const heroTicker = (h: HtmlBuilder<Message>): Html => {
+const heroTicker = (h: ApplicationViewBuilder): Html => {
   // Two identical runs make the loop seamless; the copy is aria-hidden so
   // screen readers hear the tape once.
   const run = (hidden: boolean): Html =>
@@ -293,7 +295,7 @@ const heroTicker = (h: HtmlBuilder<Message>): Html => {
 // Hover floods the cell flat pink — the cell’s own :hover, since the
 // span fills the link’s whole hit area — and cells pop in with a small
 // cascade (`trend-row` + --row-delay).
-const crestChip = (entry: Club, delaySeconds: number, h: HtmlBuilder<Message>): Html =>
+const crestChip = (entry: Club, delaySeconds: number, h: ApplicationViewBuilder): Html =>
   h.a(
     [
       h.Href(clubRouter({ slug: entry.slug })),
@@ -351,7 +353,7 @@ const CREST_ROW_SIZES: ReadonlyArray<number> = [5, 4, 5, 4];
 // rail stacks into centered 5-4-5-… rows (user call — the staggered
 // formation reads like a lineup, and no row is left with an orphan flush
 // left); from `md` everything fits one straight row.
-const crestRail = (h: HtmlBuilder<Message>): Html => {
+const crestRail = (h: ApplicationViewBuilder): Html => {
   const bySlug = (slug: string): Club | undefined => clubs.find((entry) => entry.slug === slug);
   const aSides = CREST_ORDER.flatMap((slug) => {
     const found = bySlug(slug);
@@ -420,7 +422,7 @@ const slot = (card: Html): PulseSlot => ({ card, isHero: false });
 // is assembled once and the caller decides what follows it.
 const invitationSlots = (
   { hero, upcoming }: Pulse,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<PulseSlot> => [
   // The hero leads, when there is one. There is no hero on a week with no
   // fixtures, and none on a week where nothing the desk could lead with has
@@ -439,7 +441,7 @@ const invitationSlots = (
 // than meeting a run of loose links.
 const matchTrack = (
   cards: ReadonlyArray<PulseSlot>,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   isFramed = false,
 ): Html =>
   h.ul(
@@ -459,7 +461,7 @@ const matchTrack = (
     ),
   );
 
-const pulseSection = (h: HtmlBuilder<Message>): Html => {
+const pulseSection = (h: ApplicationViewBuilder): Html => {
   const week = thisWeek();
   return h.section(
     [...getStyleXAttributes(h, styles.section, styles.pulseSection)],
@@ -487,7 +489,7 @@ const FEED_SECTION = 'Feed';
 // The MANAGE switch. It carries the state in its label rather than in an icon
 // that would have to mean "editing" on its own, and `aria-pressed` is what
 // says which way it is currently thrown.
-const feedManageToggle = (model: Model, h: HtmlBuilder<Message>): Html =>
+const feedManageToggle = (model: Model, h: ApplicationViewBuilder): Html =>
   Button.view(
     {
       onClick: Message.ToggledFeedEditing(),
@@ -505,7 +507,7 @@ const feedManageToggle = (model: Model, h: HtmlBuilder<Message>): Html =>
 // One block's way out of the feed, shown only while the feed is being
 // managed. The label names the block, so the row of them a longer feed will
 // grow into does not read as a column of identical "Remove" buttons.
-const feedUnpinButton = (key: string, label: string, h: HtmlBuilder<Message>): Html =>
+const feedUnpinButton = (key: string, label: string, h: ApplicationViewBuilder): Html =>
   Button.view(
     {
       onClick: Message.UnpinnedFeedBlock({ key }),
@@ -524,7 +526,7 @@ const feedUnpinButton = (key: string, label: string, h: HtmlBuilder<Message>): H
 
 // A feed with everything taken out of it still has to say so — an empty
 // frame reads as something that failed to load.
-const feedEmpty = (h: HtmlBuilder<Message>): Html =>
+const feedEmpty = (h: ApplicationViewBuilder): Html =>
   h.p([...getStyleXAttributes(h, styles.feedEmpty)], ['Nothing pinned.']);
 
 // ADD A WIDGET — the feed's own invitation, and part of the frame rather than
@@ -532,7 +534,7 @@ const feedEmpty = (h: HtmlBuilder<Message>): Html =>
 // extends the list, so the control sits where the list ends and the catalog it
 // opens unfolds without pushing the blocks around (user call — it led the
 // frame before).
-const addWidgetInvitation = (model: Model, h: HtmlBuilder<Message>): Html =>
+const addWidgetInvitation = (model: Model, h: ApplicationViewBuilder): Html =>
   Disclosure.view(
     {
       id: 'widget-catalog',
@@ -560,7 +562,7 @@ const addWidgetInvitation = (model: Model, h: HtmlBuilder<Message>): Html =>
 
 // The refusal, announced rather than merely drawn: it answers a press, so a
 // reader who cannot see the feed still learns why nothing moved.
-const feedRefusal = (h: HtmlBuilder<Message>): Html =>
+const feedRefusal = (h: ApplicationViewBuilder): Html =>
   h.p(
     [h.Role('alert'), ...getStyleXAttributes(h, styles.feedRefusal)],
     ['Three widgets and three headings is the most a feed carries without an account.'],
@@ -569,7 +571,7 @@ const feedRefusal = (h: HtmlBuilder<Message>): Html =>
 // ONE CATALOG ENTRY. Every kind is always on offer — a feed can carry the same
 // widget as many times as the reader wants it, so there is no taken state for
 // the catalog to draw.
-const catalogEntry = (kind: WidgetKind, h: HtmlBuilder<Message>): Html =>
+const catalogEntry = (kind: WidgetKind, h: ApplicationViewBuilder): Html =>
   h.li(
     [...getStyleXAttributes(h, styles.catalogEntry)],
     [
@@ -597,8 +599,8 @@ const catalogEntry = (kind: WidgetKind, h: HtmlBuilder<Message>): Html =>
 // carrying. It is a list so assistive tech can count the offer and step
 // through it.
 const widgetCatalogList = (
-  panel: ReadonlyArray<Attribute<Message>>,
-  h: HtmlBuilder<Message>,
+  panel: ReadonlyArray<Attribute<ApplicationMessage>>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.ul(
     [...panel, ...getStyleXAttributes(h, styles.catalog)],
@@ -623,7 +625,7 @@ const blockLabel = (
   block: FeedBlock,
   name: string,
   text: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   model.isFeedEditing
     ? Input.view(
@@ -662,7 +664,7 @@ const blockLabel = (
 // The heading's own controls, which exist only while the feed is being
 // managed. A standalone label is offered neither: its heading IS the block, so
 // the way to be rid of it is the block's own.
-const labelControl = (block: FeedBlock, name: string, h: HtmlBuilder<Message>): Html =>
+const labelControl = (block: FeedBlock, name: string, h: ApplicationViewBuilder): Html =>
   Option.isSome(block.label)
     ? Button.view(
         {
@@ -701,7 +703,7 @@ const feedBlockFrame = (
   block: FeedBlock,
   name: string,
   body: ReadonlyArray<Html>,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.div(
     // Keyed by the block's instance key, not its position: unpinning a block
@@ -732,7 +734,11 @@ const feedBlockFrame = (
 // standalone label, whose heading is the whole of it, and any kind a future
 // catalog stops offering. Pins stand down here: the feed is drawn by the
 // signed-out landing, the same surface that hides them on the trending tiles.
-const widgetBody = (model: Model, block: FeedBlock, h: HtmlBuilder<Message>): ReadonlyArray<Html> =>
+const widgetBody = (
+  model: Model,
+  block: FeedBlock,
+  h: ApplicationViewBuilder,
+): ReadonlyArray<Html> =>
   Match.value(block.kind).pipe(
     Match.withReturnType<ReadonlyArray<Html>>(),
     Match.when(FEED_FEATURED_MATCHES, () => [matchTrack(invitationSlots(thisWeek(), h), h, true)]),
@@ -745,7 +751,7 @@ const widgetBody = (model: Model, block: FeedBlock, h: HtmlBuilder<Message>): Re
 // leaves takes its slot with it. A kind the catalog no longer offers draws
 // nothing rather than an error: the feed outlives the catalog it was built
 // from.
-const feedBody = (model: Model, block: FeedBlock, h: HtmlBuilder<Message>): Html | undefined => {
+const feedBody = (model: Model, block: FeedBlock, h: ApplicationViewBuilder): Html | undefined => {
   const kind = widgetKind(block.kind);
   if (kind === undefined) {
     return undefined;
@@ -753,7 +759,7 @@ const feedBody = (model: Model, block: FeedBlock, h: HtmlBuilder<Message>): Html
   return feedBlockFrame(model, block, feedBlockName(block, kind), widgetBody(model, block, h), h);
 };
 
-const feedSection = (model: Model, h: HtmlBuilder<Message>): Html => {
+const feedSection = (model: Model, h: ApplicationViewBuilder): Html => {
   const blocks = model.feedBlocks
     .map((block) => feedBody(model, block, h))
     .filter((block): block is Html => block !== undefined);
@@ -777,7 +783,7 @@ const feedSection = (model: Model, h: HtmlBuilder<Message>): Html => {
 // the ticker + crest rail are enough of a welcome). The real <h1> is
 // screen-reader-only, and it stays FIRST in the document even though the
 // Pulse is the first thing on screen: it is what names the page.
-const welcomeHero = (h: HtmlBuilder<Message>): Html =>
+const welcomeHero = (h: ApplicationViewBuilder): Html =>
   h.section(
     [],
     [
@@ -843,7 +849,7 @@ const sectionTiles: ReadonlyArray<SectionTile> = [
   },
 ];
 
-const sectionTileView = (tile: SectionTile, h: HtmlBuilder<Message>): Html =>
+const sectionTileView = (tile: SectionTile, h: ApplicationViewBuilder): Html =>
   h.a(
     [
       h.Href(tile.href),
@@ -890,7 +896,7 @@ const sectionTileView = (tile: SectionTile, h: HtmlBuilder<Message>): Html =>
 
 // ALL-TIME BESTS — the same section grammar as Trending/Goals/Attendance.
 // New content: pink chip heading, frameless records straight on the paper.
-const allTimeBestsPanel = (model: Model, h: HtmlBuilder<Message>): Html =>
+const allTimeBestsPanel = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [...getStyleXAttributes(h, styles.section)],
     [
@@ -906,7 +912,7 @@ const allTimeBestsPanel = (model: Model, h: HtmlBuilder<Message>): Html =>
 // it is public data that needs no account to mean anything, and the tape butts
 // straight against the navigation, so the page opens on one dark band rather
 // than on a heading.
-const landingView = (model: Model, h: HtmlBuilder<Message>): Html =>
+const landingView = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [
@@ -919,10 +925,10 @@ const landingView = (model: Model, h: HtmlBuilder<Message>): Html =>
 
 // `/` IS TWO PAGES, told apart by nothing but whether the visitor is signed
 // in: the landing above, and Her Game below.
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   model.isSignedIn ? signedInView(model, h) : landingView(model, h);
 
-const signedInView = (model: Model, h: HtmlBuilder<Message>): Html =>
+const signedInView = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [

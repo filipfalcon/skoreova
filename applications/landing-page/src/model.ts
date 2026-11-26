@@ -1,6 +1,6 @@
-import { RadioGroup } from '@foldkit/ui';
 import { Schema } from 'effect';
 
+import { MapLeagueRadioGroupBlock } from './radio-groups';
 import { AppRoute } from './route';
 
 // A keyed reveal target’s on-screen state: 'entered' renders `.is-in`;
@@ -41,7 +41,7 @@ export const Model = Schema.Struct({
   isLandingLink: Schema.Boolean,
   // The league filter's own state. It owns keyboard focus; the committed
   // league stays in `mapLeague` above and is handed back as a view input.
-  mapLeagueGroup: RadioGroup.Model,
+  mapLeagueGroup: MapLeagueRadioGroupBlock.Model,
   // Slug of the club whose card is open over the map (None = closed). Pins
   // open the card; navigation to the profile happens via the card’s button.
   mapClub: Schema.Option(Schema.String),
@@ -52,7 +52,7 @@ export const Model = Schema.Struct({
   // Whether the hero has scrolled up under the fixed header, so the header’s
   // persistent "Enter platform" CTA can take over from the hero’s own primary
   // CTA. Fed by an IntersectionObserver on the hero (see ObserveHeroPastHeader
-  // in motion.ts) — the header owns the class in the view, so a re-render
+  // in mount.ts) — the header owns the class in the view, so a re-render
   // can’t wipe it the way an imperatively-toggled class did.
   heroPastHeader: Schema.Boolean,
   // Mirrors the OS-level `prefers-reduced-motion` media query — established
@@ -65,7 +65,7 @@ export const Model = Schema.Struct({
   // (see REDUCED_MOTION_QUERY in motion.ts).
   prefersReducedMotion: Schema.Boolean,
   // The reveal system’s discrete state, keyed by each target’s
-  // data-reveal-key: the observers (ObserveReveals in motion.ts) report
+  // data-reveal-key: the observers (ObserveReveals in mount.ts) report
   // entries/exits as Messages, and the VIEW renders `.is-in`/`.is-drawn`
   // from this record (see reveal-class.ts). The patcher owns
   // the class strings again — the old "reveal targets' classes must stay

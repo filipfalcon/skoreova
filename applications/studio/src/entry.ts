@@ -1,21 +1,22 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { registerEcharts } from './echarts';
-import { Message, Model, init, update, view } from './main';
+import { Message } from './message';
+import { ApplicationLayer } from './services';
 
 registerEcharts();
 
-const application = Runtime.makeApplication({
-  Model,
-  init,
-  update,
-  view,
+const program = Program.make({
+  block: ApplicationBlock,
+  layer,
   container: document.getElementById('root'),
   routing: {
     onUrlRequest: (request) => Message.ClickedLink({ request }),
     onUrlChange: (url) => Message.ChangedUrl({ url }),
   },
-  devTools: { Message },
+  devTools: { dispatch: true },
 });
 
-Runtime.run(application);
+Runtime.run(program.provide(ApplicationLayer));

@@ -1,7 +1,8 @@
 import { Button, Input } from '@foldkit/ui';
 import { Array } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { responsiveSource, tickerSpark } from '../components';
 import { clubs, featuredClubs } from '../data';
 import type { Club, FeaturedClub } from '../data';
@@ -47,7 +48,7 @@ export const contenderPhrases: ReadonlyArray<string> = [
 const featuredArtwork = (
   entry: FeaturedClub,
   club: Club | undefined,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   entry.photo === ''
     ? h.div(
@@ -73,7 +74,7 @@ const carouselArrow = (
   target: number,
   glyph: string,
   label: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   Button.view(
     {
@@ -91,7 +92,7 @@ const carouselArrow = (
     h,
   );
 
-const europeanContenders = (model: Model, h: HtmlBuilder<Message>): Html => {
+const europeanContenders = (model: Model, h: ApplicationViewBuilder): Html => {
   const count = featuredClubs.length;
   // Always in range — SelectedFeaturedClub wraps in `update`.
   const active = model.featuredClub;
@@ -254,7 +255,7 @@ const normalizeQuery = (value: string): string =>
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '');
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html => {
+export const view = (model: Model, h: ApplicationViewBuilder): Html => {
   const query = normalizeQuery(model.clubQuery.trim());
   const filtered =
     query === ''

@@ -6,8 +6,9 @@ import { duration, easing } from '@skoreova/design/motion.stylex';
 import { grid, layout, leading, space, type } from '@skoreova/design/scale.stylex';
 import * as stylex from '@stylexjs/stylex';
 import { Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { styles as arrowStyles, platformArrow } from './arrow';
 import { logoWords, platformUrl } from './data';
 import { MAIN_CONTENT_ID } from './main-content';
@@ -299,7 +300,7 @@ export const fittingLogoWords = (): ReadonlyArray<number> => {
   );
 };
 
-export const headerView = (model: Model, h: HtmlBuilder<Message>): Html => {
+export const headerView = (model: Model, h: ApplicationViewBuilder): Html => {
   const isShowingWord = Option.isSome(model.shownLogoWord);
   return h.header(
     [...getStyleXAttributes(h, styles.bar)],

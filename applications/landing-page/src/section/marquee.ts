@@ -1,8 +1,8 @@
 import { inertHtml as ih } from 'foldkit/html';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { marqueeItems } from '../data';
-import type { Message } from '../message';
 
 // The marquee’s own four-point spark. The "✦" TEXT glyph came from a
 // fallback font, rode that font’s baseline metrics (visibly below the Anton
@@ -29,7 +29,7 @@ const drawnSpark: Html = ih.svg(
   ],
 );
 
-export const view = (h: HtmlBuilder<Message>): Html =>
+export const view = (h: ApplicationViewBuilder): Html =>
   h.div(
     [h.Class('overflow-hidden bg-pink py-3'), h.AriaHidden(true)],
     [

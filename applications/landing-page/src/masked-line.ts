@@ -1,7 +1,7 @@
 import clsx from 'clsx';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
-import type { Message } from './message';
+import type { ApplicationViewBuilder } from './composition';
 import type { Model } from './model';
 import { revealClass } from './reveal-class';
 import { type StyleXStyle, getStyleXAttributesWith } from './stylex-attributes';
@@ -36,7 +36,7 @@ export const maskedLine = (
   content: string | ReadonlyArray<Html | string>,
   setting: string | ReadonlyArray<StyleXStyle>,
   delaySeconds: number,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const [classes, styles] = typeof setting === 'string' ? [setting, []] : ['', setting];
   return h.span(

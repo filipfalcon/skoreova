@@ -1,19 +1,13 @@
-import { Option } from 'effect';
-import { Dialog, Tabs } from '@foldkit/ui';
+import { Effect, Option } from 'effect';
+import { Story } from 'foldkit';
 import { NotValidated } from 'foldkit/fieldValidation';
+import { fromString } from 'foldkit/url';
 
-import { initialDateFilterPickers, initialFilterListboxes } from './data';
-import {
-  AppRoute,
-  DRAWER_DIALOG_ID,
-  DRAWER_TABS_ID,
-  DrawerState,
-  Entry,
-  Model,
-  ParticipationsData,
-  SectionData,
-  Session,
-} from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
+import { Message } from './message';
+import { DrawerState, Entry, Model, ParticipationsData, SectionData, Session } from './model';
+import { AppRoute } from './route';
 
 // A single player record — enough columns to fill the drawer’s fields and feed
 // the stats chart. `values` line up with `playerColumns`; extras are ignored
@@ -53,7 +47,32 @@ export const sampleEdition: Entry = Entry.make({
   values: ['2025/2026', 'comp-1', '2025-08-01', '2026-05-31'],
 });
 
-// The signed-out boot model — mirrors `initialModel` in main.ts (kept here so a
+// The Models its Bindings give the UI children: the drawer's Dialog and Tabs and the filter
+// Listboxes as the real `init` builds them, and the date pickers as FetchToday seeds them, on a
+// fixed "today" that keeps the fixture deterministic.
+const children = await Effect.runPromise(
+  Story.withBlock({ block: ApplicationBlock, layer }, (application) => {
+    const booted = application.init(
+      Option.getOrThrow(fromString('https://studio.skoreova.example/')),
+    ).model;
+    const { dialog, tabs, filterListboxes, dateFilterPickers } = application.update(
+      booted,
+      Message.FetchedToday({ today: { year: 2026, month: 6, day: 1 } }),
+    ).model;
+    // Opening a record is what opens the drawer's Dialog, for a signed-in editor.
+    const openDialog = application.update(
+      {
+        ...booted,
+        session: Session.SignedIn({ email: '' }),
+        players: SectionData.Success({ data: [samplePlayer] }),
+      },
+      Message.ClickedRecord({ section: 'players', id: samplePlayer.id }),
+    ).model.dialog;
+    return { dialog, tabs, filterListboxes, dateFilterPickers, openDialog };
+  }),
+);
+
+// The signed-out boot model — mirrors `initialModel` in initial-model.ts (kept here so a
 // fixture tweak can never quietly reshape the app’s real starting state).
 export const signedOutModel = Model.make({
   session: Session.Anonymous({ emailInput: '', passwordInput: '' }),
@@ -62,8 +81,8 @@ export const signedOutModel = Model.make({
   search: '',
   filters: {},
   drawer: DrawerState.Closed(),
-  dialog: Dialog.init({ id: DRAWER_DIALOG_ID }),
-  tabs: Tabs.init({ id: DRAWER_TABS_ID }),
+  dialog: children.dialog,
+  tabs: children.tabs,
   nextLocalId: 1,
   editLog: [],
   chartError: Option.none(),
@@ -81,11 +100,9 @@ export const signedOutModel = Model.make({
   deletedRecordIds: [],
   pendingLogRecordId: '',
   linkError: '',
-  filterListboxes: initialFilterListboxes(),
+  filterListboxes: children.filterListboxes,
   dateFilters: {},
-  // A fixed "today" keeps the fixture deterministic (production seeds this
-  // from the clock via FetchToday).
-  dateFilterPickers: initialDateFilterPickers({ year: 2026, month: 6, day: 1 }),
+  dateFilterPickers: children.dateFilterPickers,
 });
 
 // Signed in, on the dashboard landing page. A blank email signs in as the
@@ -132,7 +149,7 @@ export const clubRecordModel = Model.make({
     draft: sampleClub.values.map((value) => NotValidated({ value })),
     isConfirmingDelete: false,
   }),
-  dialog: Dialog.boot({ id: DRAWER_DIALOG_ID }).model,
+  dialog: children.openDialog,
 });
 
 // Signed in with a player record open in the drawer’s Overview tab — the state
@@ -148,5 +165,5 @@ export const playerRecordModel = Model.make({
     isConfirmingDelete: false,
   }),
   // The drawer’s content only renders while its Dialog is open.
-  dialog: Dialog.boot({ id: DRAWER_DIALOG_ID }).model,
+  dialog: children.openDialog,
 });

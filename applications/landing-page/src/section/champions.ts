@@ -1,6 +1,7 @@
 import clsx from 'clsx';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import championsSquadImage from '../assets/champions-squad.jpg';
 import championsTrophyImage from '../assets/champions-trophy.jpg';
 import domesticDoubleImage from '../assets/domestic-double.jpg';
@@ -12,7 +13,6 @@ import { kicker } from '../kicker';
 import { maskedLine } from '../masked-line';
 import { revealClass } from '../reveal-class';
 import { FIRST_LEAGUE, euroTies, honors, platformUrl, seasonCupRun, seasonRouts } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 
 // Anton ships no tabular figures ("1" is a third narrower than "0", and
@@ -22,7 +22,7 @@ import type { Model } from '../model';
 // score edges flush across rows.
 export const tabularScore = (
   score: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<Html | string> =>
   score
     .split('')
@@ -61,7 +61,7 @@ const singleMatchRow = (
   keyPrefix: string,
   match: SingleMatch,
   index: number,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.li(
     [
@@ -203,7 +203,7 @@ const singleMatchRow = (
     ],
   );
 
-const seasonReceiptsGrid = (model: Model, h: HtmlBuilder<Message>): Html =>
+const seasonReceiptsGrid = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [
       // Two columns from lg, NOT md: a half column at 768 is a ~330px
@@ -558,7 +558,7 @@ const seasonReceiptsGrid = (model: Model, h: HtmlBuilder<Message>): Html =>
     ],
   );
 
-const cupRunGrid = (model: Model, h: HtmlBuilder<Message>): Html =>
+const cupRunGrid = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [
       // Two columns from lg like the receipts grid above — one restructure
@@ -685,7 +685,7 @@ const cupRunGrid = (model: Model, h: HtmlBuilder<Message>): Html =>
     ],
   );
 
-const honorsBoard = (model: Model, h: HtmlBuilder<Message>): Html =>
+const honorsBoard = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     // Two columns from lg like every other grid in the section — the md
     // half column wrapped the honor labels AND the records CTA, and shrank
@@ -896,7 +896,7 @@ const honorsBoard = (model: Model, h: HtmlBuilder<Message>): Html =>
     ],
   );
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [h.Id('meet-our-champion'), h.Class('relative bg-paper py-16 text-ink md:py-24')],
     [

@@ -3,16 +3,16 @@ import { font } from '@skoreova/design/font.stylex';
 import { duration, easing } from '@skoreova/design/motion.stylex';
 import { grid, layout, leading, space, type } from '@skoreova/design/scale.stylex';
 import * as stylex from '@stylexjs/stylex';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
 import heroImage from '../assets/hero.webp';
 import { platformArrow, styles as arrowStyles } from '../arrow';
 import { platformUrl } from '../data';
-import type { Message } from '../message';
 import { hero } from './hero.stylex';
 import { ctaLink } from '../cta';
 import { INTRO_SETTLE } from '../intro';
-import { ObserveHeroPastHeader } from '../motion';
+import type { ApplicationViewBuilder } from '../composition';
+import { ObserveHeroPastHeader } from '../mount';
 import { getStyleXAttributes, getStyleXAttributesWith } from '../stylex-attributes';
 
 // The photo's intrinsic size, in px.
@@ -293,7 +293,7 @@ const styles = stylex.create({
   },
 });
 
-export const view = (h: HtmlBuilder<Message>): Html =>
+export const view = (h: ApplicationViewBuilder): Html =>
   h.section(
     [
       h.Id('top'),

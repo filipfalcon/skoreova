@@ -7,9 +7,9 @@ import type { CompetitionKind, ScorerScope } from './model';
 // would hand `toView` a `string` where the union belongs, and the fold a
 // `Selected` OutMessage it would have to cast.
 //
-// The ids are the Submodel's identity in the DOM, so they live beside the
-// bundles rather than at the call sites that would otherwise each restate
-// them — `init` and the slot both need to agree.
+// The ids are each group's identity in the DOM, so they live beside the
+// Blocks rather than at the call sites that would otherwise each restate
+// them — the Binding's init and the embedded view's slot both need to agree.
 
 /**
  * The DOM id of the club profile's top-scorers scope picker.
@@ -29,15 +29,15 @@ export const COMPETITION_GROUP_ID = 'club-competitions';
 /**
  * The top-scorers scope picker, typed to the scopes a club profile offers.
  */
-export const ScopeRadioGroup = RadioGroup.create<ScorerScope>();
+export const ScopeRadioGroupBlock = RadioGroup.makeBlock<ScorerScope>();
 
 /**
  * The competition picker, typed to the kinds of competition a club can be in.
  */
-export const CompetitionRadioGroup = RadioGroup.create<CompetitionKind>();
+export const CompetitionRadioGroupBlock = RadioGroup.makeBlock<CompetitionKind>();
 
 /**
  * The edition picker. Its options are season labels read off the competition, so the value stays an
  * open string rather than a union.
  */
-export const EditionRadioGroup = RadioGroup.create<string>();
+export const EditionRadioGroupBlock = RadioGroup.makeBlock<string>();

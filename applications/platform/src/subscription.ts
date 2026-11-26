@@ -2,9 +2,9 @@
 // preference it defers to.
 
 import { Duration, Schedule, Schema, Stream } from 'effect';
-import { Subscription } from 'foldkit';
+import { Dom } from 'foldkit';
 
-import type { Model } from './model';
+import { ApplicationBlock } from './block';
 import { Message } from './message';
 import { routeClubSlug, screenOf } from './screen';
 
@@ -31,9 +31,31 @@ const sectionInView = (): string => {
   return active;
 };
 
-export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
+// The club profile's settled section reports while the reader is on a profile.
+const clubScrollSpy = (isOnClub: boolean): Stream.Stream<typeof Message.ScrolledClubPage.Type> => {
+  if (!isOnClub) return Stream.empty;
+  const scrolls = Stream.fromEventListener(window, 'scroll', { passive: true });
+  return Stream.merge(
+    scrolls.pipe(
+      Stream.throttle({
+        cost: () => 1,
+        units: 1,
+        duration: Duration.millis(100),
+        strategy: 'enforce',
+      }),
+    ),
+    scrolls.pipe(Stream.debounce(Duration.millis(120))),
+  ).pipe(
+    Stream.map(() => sectionInView()),
+    Stream.changes,
+    Stream.map((anchor) => Message.ScrolledClubPage({ anchor })),
+  );
+};
+
+export const subscriptions = ApplicationBlock.makeSubscriptions((entry) => ({
   // The countdown itself: one tick per cycle, only while the trending board is on screen and the reader is neither in it nor asking for reduced motion. Every dependency change tears the stream down and builds it fresh, so a cycle always starts at zero. The leading tile is a dependency for that reason alone: a swipe moves it, and the tick restarts from the swipe rather than firing part-way through a cycle the reader never saw begin.
   trendingCountdown: entry(
+    'TrendingCountdown',
     {
       isOnHome: Schema.Boolean,
       isTrendingHeld: Schema.Boolean,
@@ -41,6 +63,7 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
       trendingIndex: Schema.Number,
     },
     {
+      messages: [Message.AdvancedTrending],
       modelToDependencies: (model) => {
         const screen = screenOf(model.route);
         return {
@@ -50,37 +73,25 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
           trendingIndex: model.trendingIndex,
         };
       },
-      dependenciesToStream: ({ isOnHome, isTrendingHeld, prefersReducedMotion }) =>
-        isOnHome && !isTrendingHeld && !prefersReducedMotion
-          ? Stream.fromSchedule(Schedule.spaced(Duration.millis(TRENDING_ADVANCE_MS))).pipe(
-              Stream.map(() => Message.AdvancedTrending()),
-            )
-          : Stream.empty,
+      handler: function* () {
+        return ({ isOnHome, isTrendingHeld, prefersReducedMotion }) =>
+          isOnHome && !isTrendingHeld && !prefersReducedMotion
+            ? Stream.fromSchedule(Schedule.spaced(Duration.millis(TRENDING_ADVANCE_MS))).pipe(
+                Stream.map(() => Message.AdvancedTrending()),
+              )
+            : Stream.empty;
+      },
     },
   ),
   // The club profile's scroll-spy, alive only on a profile. Scroll events arrive per frame, so the stream is rate-limited two ways at once: a throttle passes at most ten reports a second while the reader scrolls, and a debounce passes the settled position once they stop, which the throttle alone could have dropped. Only changes reach the Model, so a long scroll inside one section costs nothing.
   clubScrollSpy: entry(
+    'ClubScrollSpy',
     { isOnClub: Schema.Boolean },
     {
+      messages: [Message.ScrolledClubPage],
       modelToDependencies: (model) => ({ isOnClub: routeClubSlug(model.route) !== '' }),
-      dependenciesToStream: ({ isOnClub }) => {
-        if (!isOnClub) return Stream.empty;
-        const scrolls = Stream.fromEventListener(window, 'scroll', { passive: true });
-        return Stream.merge(
-          scrolls.pipe(
-            Stream.throttle({
-              cost: () => 1,
-              units: 1,
-              duration: Duration.millis(100),
-              strategy: 'enforce',
-            }),
-          ),
-          scrolls.pipe(Stream.debounce(Duration.millis(120))),
-        ).pipe(
-          Stream.map(() => sectionInView()),
-          Stream.changes,
-          Stream.map((anchor) => Message.ScrolledClubPage({ anchor })),
-        );
+      handler: function* () {
+        return ({ isOnClub }) => clubScrollSpy(isOnClub);
       },
     },
   ),
@@ -90,10 +101,14 @@ export const subscriptions = Subscription.make<Model, Message>()((entry) => ({
   // it cannot carry a personal setting — and this corrects it as the runtime
   // subscribes, before any frame the reader could act on. The landing page
   // runs the same subscription for the same reason.
-  reducedMotion: Subscription.persistent(
-    Subscription.fromMediaQuery({
-      query: '(prefers-reduced-motion: reduce)',
-      mapMatches: (reduce) => Message.ChangedReducedMotion({ reduce }),
-    }),
-  ),
+  reducedMotion: entry('ReducedMotionChanges', {
+    messages: [Message.ChangedReducedMotion],
+    handler: function* () {
+      return () =>
+        Dom.streamFromMediaQuery({
+          query: '(prefers-reduced-motion: reduce)',
+          mapMatches: (reduce) => Message.ChangedReducedMotion({ reduce }),
+        });
+    },
+  }),
 }));

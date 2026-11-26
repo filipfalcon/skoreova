@@ -7,12 +7,14 @@
 import { Button } from '@foldkit/ui';
 import { Option } from 'effect';
 import { inertHtml as ih } from 'foldkit/html';
-import type { Attribute, Html, HtmlBuilder } from 'foldkit/html';
+import type { Attribute, Html } from 'foldkit/html';
 
 import type { ResponsiveImage } from './domain/entities';
 import type { Model, Screen } from './model';
 import { Message } from './message';
-import { JUMP_ROW_ID, ObserveHeaderHeight, ObserveSectionRail, jumpChipId } from './command';
+import { JUMP_ROW_ID, jumpChipId } from './command';
+import type { ApplicationViewBuilder } from './composition';
+import { ObserveHeaderHeight, ObserveSectionRail } from './mount';
 import { type NavEntry, navEntries, screenOf, screenTitles } from './data';
 import { getStyleXAttributes, getStyleXAttributesWith } from './stylex-attributes';
 import type { StyleXStyle } from './stylex-attributes';
@@ -21,10 +23,10 @@ import { shared } from './styles/shared';
 
 // VIEW HELPERS
 
-export const sectionLabel = (text: string, h: HtmlBuilder<Message>): Html =>
+export const sectionLabel = (text: string, h: ApplicationViewBuilder): Html =>
   h.p([...getStyleXAttributes(h, styles.sectionLabel)], [text]);
 
-export const pinkTick = (h: HtmlBuilder<Message>): Html =>
+export const pinkTick = (h: ApplicationViewBuilder): Html =>
   h.div([...getStyleXAttributes(h, styles.pinkTick)]);
 
 // THE chevron — one drawn mark for every "there is more this way" glyph.
@@ -37,7 +39,7 @@ export const pinkTick = (h: HtmlBuilder<Message>): Html =>
 // never disagree about shape. Accent-colored: it marks the interactive
 // glyph, while the text beside it keeps its own voice.
 export const chevron = (
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   direction: 'left' | 'down',
   ...glyphStyles: ReadonlyArray<StyleXStyle>
 ): Html =>
@@ -64,7 +66,7 @@ export const chevron = (
 // The push-pin, drawn to sit at the corner of anything pinnable. Filled
 // silhouette on currentColor, same register as the drawn arrow and ×.
 export const pinGlyph = (
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...glyphStyles: ReadonlyArray<StyleXStyle>
 ): Html =>
   h.svg(
@@ -94,7 +96,7 @@ export const pinToggle = (
   model: Model,
   id: string,
   label: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const pinned = model.pinned.includes(id);
   return Button.view(
@@ -128,7 +130,7 @@ export const pinToggle = (
 // boards, since their leagues pin separately). A REAL h2, not a styled
 // span — the h3s on the cards underneath need an ancestor in the outline,
 // and the chip is visually the section heading already.
-export const chipHeading = (title: string, h: HtmlBuilder<Message>): Html =>
+export const chipHeading = (title: string, h: ApplicationViewBuilder): Html =>
   h.h2(
     [...getStyleXAttributes(h, styles.chipHeadingRow)],
     [h.span([...getStyleXAttributes(h, shared.display, shared.chip)], [title])],
@@ -136,7 +138,7 @@ export const chipHeading = (title: string, h: HtmlBuilder<Message>): Html =>
 
 // A tiny pink polyline preview — the saved-charts cards and anywhere a
 // dataset needs a face without a full chart.
-export const sparkline = (values: ReadonlyArray<number>, h: HtmlBuilder<Message>): Html => {
+export const sparkline = (values: ReadonlyArray<number>, h: ApplicationViewBuilder): Html => {
   const max = Math.max(...values);
   const min = Math.min(...values);
   const span = max - min || 1;
@@ -172,7 +174,7 @@ export const sparkline = (values: ReadonlyArray<number>, h: HtmlBuilder<Message>
 // for all five — a 1.5 stroke on a 24-unit grid — so no tab's mark is
 // heavier than its neighbours'. Stroke is currentColor, so the tab's own
 // accent and hover colors reach it; an active tab's icon takes the pink its paper label does not.
-export const navIcon = (screen: Screen, isActive: boolean, h: HtmlBuilder<Message>): Html => {
+export const navIcon = (screen: Screen, isActive: boolean, h: ApplicationViewBuilder): Html => {
   const paths: Partial<Record<Screen, string>> = {
     // Crest/shield — clubs.
     Clubs: 'M12 3 L20 6 V12 C20 17 16.5 20 12 21.5 C7.5 20 4 17 4 12 V6 Z',
@@ -205,7 +207,7 @@ export const navIcon = (screen: Screen, isActive: boolean, h: HtmlBuilder<Messag
   );
 };
 
-export const desktopNavLink = (model: Model, entry: NavEntry, h: HtmlBuilder<Message>): Html => {
+export const desktopNavLink = (model: Model, entry: NavEntry, h: ApplicationViewBuilder): Html => {
   const screen = screenOf(model.route);
   const active = screen === entry.screen || (entry.screen === 'Welcome' && screen === 'HerGame');
   return h.a(
@@ -239,7 +241,7 @@ export const desktopNavLink = (model: Model, entry: NavEntry, h: HtmlBuilder<Mes
 export const responsiveSource = (
   image: ResponsiveImage,
   sizes: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<Attribute<Message>> =>
   image.srcset === undefined
     ? [h.Src(image.src)]
@@ -258,7 +260,7 @@ export interface Back {
 }
 
 // The back arrow, drawn rather than set as a text glyph: a text arrow rides the face's own baseline and sits visibly below the optical center of uppercase display type.
-const backArrow = (h: HtmlBuilder<Message>, ...arrowStyles: ReadonlyArray<StyleXStyle>): Html =>
+const backArrow = (h: ApplicationViewBuilder, ...arrowStyles: ReadonlyArray<StyleXStyle>): Html =>
   h.svg(
     [
       h.Xmlns('http://www.w3.org/2000/svg'),
@@ -284,7 +286,7 @@ const backArrow = (h: HtmlBuilder<Message>, ...arrowStyles: ReadonlyArray<StyleX
  */
 export const backLink = (
   back: Back,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...placement: ReadonlyArray<StyleXStyle>
 ): Html =>
   // The platform's secondary Button on a plain anchor: focus is the global ring, pressed is the Button's own paper. The library's Button attributes are not spread here — they type a control as a button, and this is a link.
@@ -318,7 +320,7 @@ export interface ProfileIdentity {
  */
 export const profileIdentityLine = (
   identity: ProfileIdentity,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...placement: ReadonlyArray<StyleXStyle>
 ): Html =>
   h.div(
@@ -348,7 +350,7 @@ export const profileIdentityLine = (
     ],
   );
 
-export const headerView = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const headerView = (model: Model, h: ApplicationViewBuilder): Html =>
   h.header(
     [h.OnMount(ObserveHeaderHeight()), ...getStyleXAttributes(h, styles.chrome, styles.header)],
     [
@@ -373,7 +375,7 @@ const DRAWN_ARROW_PATH = 'M0 9.6 H18 V3 L31 12 L18 21 V14.4 H0 Z';
 // The box every drawn arrow is set in, carrying the `drawn-arrow` hover contract.
 const drawnArrow = (
   shape: ReadonlyArray<Html>,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   arrowStyles: ReadonlyArray<StyleXStyle>,
 ): Html =>
   h.svg(
@@ -392,7 +394,7 @@ const drawnArrow = (
 // styles.css). Filled silhouette, not a text glyph: it sits next to display
 // type here, the same register it does over there.
 export const drawnRightArrow = (
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...arrowStyles: ReadonlyArray<StyleXStyle>
 ): Html => drawnArrow([h.path([h.D(DRAWN_ARROW_PATH)])], h, arrowStyles);
 
@@ -405,7 +407,7 @@ export const drawnRightArrow = (
  * @param arrowStyles The caller's sizing and direction styles.
  */
 export const drawnLeftArrow = (
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...arrowStyles: ReadonlyArray<StyleXStyle>
 ): Html =>
   drawnArrow(
@@ -424,7 +426,7 @@ export const drawnArrowInline = styles.drawnArrowInline;
 //
 // Centered on the FIGURE axis rather than the usual x-height one, because this mark only ever lands between digits and caps ("22× LEAGUE") and never beside lowercase — on the x-height axis it sat a visible pixel low against the numerals. An inline-block baselines on its BOTTOM MARGIN EDGE, so the margin is the control: mb + height/2 ≈ half the figure height. Both are em, so it holds at any size it inherits — it renders at 16px in an achievement stamp on a phone, 20px from md, and 36px in the history grid.
 export const drawnTimes = (
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...timesStyles: ReadonlyArray<StyleXStyle>
 ): Html =>
   h.svg(
@@ -448,7 +450,7 @@ export const drawnTimes = (
 // takes a word space after it.
 export const timesCount = (
   count: number,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<Html | string> => [`${count}`, drawnTimes(h, styles.timesCountSpacing)];
 
 // A chip anchors its OWN section (user call) — it does not leave the
@@ -458,7 +460,7 @@ export const timesCount = (
 // go nowhere else. The hover carries the affordance instead — pink to ink,
 // rather than the landing’s pink to paper, which on this paper surface
 // would have dissolved the chip into the page.
-export const clubChip = (text: string, anchor: string, h: HtmlBuilder<Message>): Html =>
+export const clubChip = (text: string, anchor: string, h: ApplicationViewBuilder): Html =>
   h.a(
     [
       h.Href(`#${anchor}`),
@@ -483,7 +485,7 @@ export const clubSection = (
   title: string,
   children: ReadonlyArray<Html>,
   anchor: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   control?: Html,
 ): Html =>
   // Labelled by its own heading, the section is a named region: a landmark assistive tech lists and jumps between, which is the index the jump row gives a sighted reader.
@@ -533,7 +535,7 @@ export const clubSectionToggle = (
   anchor: string,
   isExpanded: boolean,
   label: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   Button.view(
     {
@@ -561,7 +563,7 @@ export const clubSectionToggle = (
  * @param href The screen.
  * @param h The builder the control is drawn with.
  */
-export const clubSectionLink = (label: string, href: string, h: HtmlBuilder<Message>): Html =>
+export const clubSectionLink = (label: string, href: string, h: ApplicationViewBuilder): Html =>
   h.a(
     [h.Href(href), ...getStyleXAttributes(h, styles.clubSectionControl)],
     [label, drawnRightArrow(h, drawnArrowInline)],
@@ -595,7 +597,7 @@ export interface ClubSectionEntry {
 export const clubSectionIndex = (
   entries: ReadonlyArray<ClubSectionEntry>,
   active: Option.Option<string>,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.nav(
     [
@@ -637,7 +639,7 @@ export const clubSectionIndex = (
 
 // The list/profile screens' standard header: the pink section chip, the
 // big display title, and a one-line subtitle.
-export const screenHeader = (model: Model, subtitle: string, h: HtmlBuilder<Message>): Html =>
+export const screenHeader = (model: Model, subtitle: string, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [
@@ -681,7 +683,7 @@ export const tickerSpark: Html = ih.svg(
 // and a fall can never disagree about shape — they are the same mark about the
 // same axis. The pair used to be two hand-written paths, which agreed only for
 // as long as nobody edited one of them.
-export const tapeArrow = (up: boolean, h: HtmlBuilder<Message>): Html =>
+export const tapeArrow = (up: boolean, h: ApplicationViewBuilder): Html =>
   h.svg(
     [
       h.Xmlns('http://www.w3.org/2000/svg'),
@@ -732,7 +734,7 @@ const SOCIAL_PATHS: Record<SocialNetwork, string> = {
  */
 export const socialGlyph = (
   network: SocialNetwork,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
   ...glyphStyles: ReadonlyArray<StyleXStyle>
 ): Html =>
   h.svg(

@@ -1,14 +1,14 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { screenHeader } from '../components';
 import { players } from '../data';
-import type { Message } from '../message';
 import type { Model } from '../model';
 import { getStyleXAttributes } from '../stylex-attributes';
 import { styles } from '../styles/players';
 import { shared } from '../styles/shared';
 
-export const view = (model: Model, h: HtmlBuilder<Message>): Html =>
+export const view = (model: Model, h: ApplicationViewBuilder): Html =>
   h.div(
     [],
     [

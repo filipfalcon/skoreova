@@ -1,10 +1,10 @@
 import { layout } from '@skoreova/design/scale.stylex';
 import { duration, easing } from '@skoreova/design/motion.stylex';
 import * as stylex from '@stylexjs/stylex';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from './composition';
 import { glyph } from './menu-glyph.stylex';
-import type { Message } from './message';
 import { type StyleXStyle, getStyleXAttributes } from './stylex-attributes';
 
 /**
@@ -105,7 +105,7 @@ export const styles = stylex.create({
 // when open. The three bars persist across the toggle; the morph between
 // the two poses is StyleX (the styles above), so a
 // state flip animates instead of swapping geometry.
-export const menuGlyph = (open: boolean, h: HtmlBuilder<Message>): Html => {
+export const menuGlyph = (open: boolean, h: ApplicationViewBuilder): Html => {
   const bar = (row: number, ...variants: ReadonlyArray<StyleXStyle>): Html =>
     h.line([
       ...getStyleXAttributes(h, styles.bar, open ? styles.opening : styles.closing, ...variants),

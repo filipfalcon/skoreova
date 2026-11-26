@@ -1,11 +1,13 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { beforeAll, describe, expect, test } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 
 import { duration } from '@skoreova/design/motion.stylex';
 
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
 import { platformUrl } from './data';
-import { Model, init, routing, subscriptions, update, view } from './main';
+import { routing } from './routing';
 import { KNOCKS, KNOCK_MS, LONGEST_WAIT_MS } from './arrow';
 import { millisecondsOf, propertyOf } from './duration';
 import { CTA_STEP } from './section/hero';
@@ -68,12 +70,9 @@ beforeAll(async () => {
   document.body.appendChild(root);
 
   Runtime.run(
-    Runtime.makeApplication({
-      Model,
-      init,
-      update,
-      view,
-      subscriptions,
+    Program.make({
+      block: ApplicationBlock,
+      layer,
       container: root,
       routing,
     }),

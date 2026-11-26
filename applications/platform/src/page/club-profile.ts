@@ -1,6 +1,11 @@
 import { Match, Option } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import {
+  type ApplicationViewBuilder,
+  CompetitionGroupBinding,
+  ScopeGroupBinding,
+} from '../composition';
 import { ACHIEVEMENT_LABELS, achievementPhrase } from '../achievements';
 import commentaryAvatar from '../assets/commentary-avatar.png';
 import {
@@ -48,12 +53,7 @@ import {
   zoneFor,
 } from '../standings';
 import type { StandingsZone } from '../standings';
-import {
-  COMPETITION_GROUP_ID,
-  CompetitionRadioGroup,
-  SCOPE_GROUP_ID,
-  ScopeRadioGroup,
-} from '../radio-groups';
+import { COMPETITION_GROUP_ID, SCOPE_GROUP_ID } from '../radio-groups';
 import { getStyleXAttributes, getStyleXAttributesWith } from '../stylex-attributes';
 import { CREST_SIZES, HERO_ART_SIZES, WATERMARK_SIZES, styles } from '../styles/club-profile';
 import { shared } from '../styles/shared';
@@ -86,7 +86,7 @@ interface ActiveCompetition {
   readonly kind: CompetitionKind;
   readonly label: string;
   readonly slug: string;
-  readonly render: (h: HtmlBuilder<Message>, control: Html) => ReadonlyArray<Html>;
+  readonly render: (h: ApplicationViewBuilder, control: Html) => ReadonlyArray<Html>;
 }
 
 // A standings body is a window around the club's own row, positions intact — the club's place in the table at a glance. The whole table is one tap away on the competition page (the link under the body), so nothing opens in place here: one control per section, and a link out is the right one for a competition.
@@ -96,13 +96,13 @@ const standingsBody = (
   zoneAt: (position: number) => Option.Option<StandingsZone>,
   target: Club,
   control: Html,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): ReadonlyArray<Html> => [
   ...lead,
   ...standingsTable(rows, target.name, zoneAt, h, standingsWindow(rows, target.name), control),
 ];
 
-const cupRunList = (run: ReadonlyArray<CupTie>, h: HtmlBuilder<Message>): Html =>
+const cupRunList = (run: ReadonlyArray<CupTie>, h: ApplicationViewBuilder): Html =>
   h.ol(
     [...getStyleXAttributes(h, styles.cupList)],
     run.map((tie) =>
@@ -200,7 +200,7 @@ const clubActiveCompetitions = (target: Club): ReadonlyArray<ActiveCompetition> 
 const chipRow = <Value extends string>(
   { group, options }: RadioGroup.RenderInfo<Value>,
   labelOf: (value: Value) => string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.div(
     [...group, ...getStyleXAttributes(h, styles.scopeGroup)],
@@ -223,31 +223,31 @@ const chipRow = <Value extends string>(
 const competitionRadioGroup = (
   competitions: ReadonlyArray<ActiveCompetition>,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
-  h.submodel({
-    slotId: COMPETITION_GROUP_ID,
-    model: model.competitionGroup,
-    view: CompetitionRadioGroup.view,
-    toParentMessage: (message) => Message.GotCompetitionGroupMessage({ message }),
-    viewInputs: {
-      selectedValue: Option.some(model.competitionTab),
-      options: competitions.map((competition) => competition.kind),
-      ariaLabel: 'Competition',
-      toView: (renderInfo) =>
-        chipRow(
-          renderInfo,
-          (kind) => competitions.find((competition) => competition.kind === kind)?.label ?? '',
-          h,
-        ),
-    },
-  });
+  h.block(
+    CompetitionGroupBinding.embedView({
+      slotId: COMPETITION_GROUP_ID,
+      model: model.competitionGroup,
+      viewInputs: {
+        selectedValue: Option.some(model.competitionTab),
+        options: competitions.map((competition) => competition.kind),
+        ariaLabel: 'Competition',
+        toView: (renderInfo) =>
+          chipRow(
+            renderInfo,
+            (kind) => competitions.find((competition) => competition.kind === kind)?.label ?? '',
+            h,
+          ),
+      },
+    }),
+  );
 
 // COMPETITIONS — one section for every competition the club is in, a chip row selecting which is shown, so three stacked tables no longer cost three screens. Its one control is the link under the body to the competition's own page — the whole competition is unbounded on a profile, so it links out rather than opening in place. A club in nothing but its league gets no chip row.
 const clubCompetitionsSection = (
   competitions: ReadonlyArray<ActiveCompetition>,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const selected =
     competitions.find((competition) => competition.kind === model.competitionTab) ??
@@ -279,22 +279,22 @@ const clubCompetitionsSection = (
 // The scope chips read the same words as the Competitions chips, so the two rows on one profile speak one language.
 const SCOPE_LABELS: Record<ScorerScope, string> = { All: 'All', League: 'League', Cup: 'Cup' };
 
-const scopeRadioGroup = (model: Model, h: HtmlBuilder<Message>): Html =>
-  h.submodel({
-    slotId: SCOPE_GROUP_ID,
-    model: model.scopeGroup,
-    view: ScopeRadioGroup.view,
-    toParentMessage: (message) => Message.GotScopeGroupMessage({ message }),
-    viewInputs: {
-      selectedValue: Option.some(model.scorerScope),
-      options: ['All', 'League', 'Cup'],
-      ariaLabel: 'Top-scorers competition',
-      toView: (renderInfo) => chipRow(renderInfo, (scope) => SCOPE_LABELS[scope], h),
-    },
-  });
+const scopeRadioGroup = (model: Model, h: ApplicationViewBuilder): Html =>
+  h.block(
+    ScopeGroupBinding.embedView({
+      slotId: SCOPE_GROUP_ID,
+      model: model.scopeGroup,
+      viewInputs: {
+        selectedValue: Option.some(model.scorerScope),
+        options: ['All', 'League', 'Cup'],
+        ariaLabel: 'Top-scorers competition',
+        toView: (renderInfo) => chipRow(renderInfo, (scope) => SCOPE_LABELS[scope], h),
+      },
+    }),
+  );
 
 // A scorer row is one link. No player has a profile of her own yet, so it leads to the players screen; the press state is the row's affordance.
-const scorerRow = (scorer: Scorer, index: number, h: HtmlBuilder<Message>): Html =>
+const scorerRow = (scorer: Scorer, index: number, h: ApplicationViewBuilder): Html =>
   h.li(
     [...getStyleXAttributes(h, styles.scorerRow)],
     [
@@ -328,7 +328,7 @@ const allScorersList = (
   target: Club,
   isExpanded: boolean,
   listId: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.ol(
     [
@@ -344,7 +344,7 @@ const leagueScorersList = (
   target: Club,
   isExpanded: boolean,
   listId: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.ol(
     [
@@ -360,7 +360,7 @@ const cupScorersList = (
   target: Club,
   isExpanded: boolean,
   listId: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.ol(
     [
@@ -378,7 +378,7 @@ const scorersListFor = (
   scope: ScorerScope,
   isExpanded: boolean,
   listId: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   Match.value(scope).pipe(
     Match.withReturnType<Html>(),
@@ -393,7 +393,7 @@ const scorersListFor = (
 // heading control opens the club's whole list, which is short enough to
 // open in place. One open state serves all three scopes — the reader opened
 // the section, not a scope.
-const clubScorersSection = (target: Club, model: Model, h: HtmlBuilder<Message>): Html => {
+const clubScorersSection = (target: Club, model: Model, h: ApplicationViewBuilder): Html => {
   const anchor = 'top-scorers';
   const isExpanded = model.expandedClubSections.includes(anchor);
   const total = scorersFor(target, model.scorerScope).length;
@@ -418,7 +418,7 @@ const clubScorersSection = (target: Club, model: Model, h: HtmlBuilder<Message>)
 const archiveList = (
   archive: ReadonlyArray<ArchiveSeason>,
   listId: string,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   h.ol(
     [h.Id(listId), ...getStyleXAttributes(h, styles.archiveList)],
@@ -457,7 +457,7 @@ const archiveList = (
 const ARCHIVE_SHOWN = 3;
 
 // HISTORY opens folded to its three stat cards and the latest seasons; the heading control opens the whole archive. The cards come off the record in a fixed priority (club-history.ts), so every club fills three and none shows a zero; their details are read off the archive itself, so a card can never name a season the list under it does not hold.
-const clubHistorySection = (target: Club, model: Model, h: HtmlBuilder<Message>): Html => {
+const clubHistorySection = (target: Club, model: Model, h: ApplicationViewBuilder): Html => {
   const anchor = 'history';
   const isExpanded = model.expandedClubSections.includes(anchor);
   const archive = clubArchive(target);
@@ -508,7 +508,7 @@ const clubHistorySection = (target: Club, model: Model, h: HtmlBuilder<Message>)
 };
 
 // ALL-TIME STATS draws only for a club the data answers for (see clubAllTimeStats): a frame of placeholders was the most expensive block on a phone for no content.
-const clubAllTimeStatsSection = (stats: AllTimeStats, h: HtmlBuilder<Message>): Html => {
+const clubAllTimeStatsSection = (stats: AllTimeStats, h: ApplicationViewBuilder): Html => {
   const tiles: ReadonlyArray<readonly [string, string]> = [
     ['Matches played', `${stats.matchesPlayed}`],
     ['Goals scored', `${stats.goalsScored}`],
@@ -539,7 +539,7 @@ const clubAllTimeStatsSection = (stats: AllTimeStats, h: HtmlBuilder<Message>): 
 // The most characters of a club's headline form the Follow label carries at 360 before it falls back to the bare verb: the block's 80px of padding and the display face's width at 1.25rem leave room for "FOLLOW " and about twelve more (measured: the longest in the data, "Viktoria B", fits with room).
 const FOLLOW_NAME_CHARS = 12;
 
-const clubFollowSection = (target: Club, model: Model, h: HtmlBuilder<Message>): Html => {
+const clubFollowSection = (target: Club, model: Model, h: ApplicationViewBuilder): Html => {
   const following = model.followed.includes(target.slug);
   const followLabel =
     target.displayName.length > FOLLOW_NAME_CHARS ? 'Follow' : `Follow ${target.displayName}`;
@@ -592,7 +592,7 @@ const clubFollowSection = (target: Club, model: Model, h: HtmlBuilder<Message>):
 };
 
 // The club's own places on the web, one centred row under the Follow button: the site as its bare domain, then a glyph per network the club is on. Every link opens in a new tab — these leave the platform — and each glyph is named for assistive tech. A club with no links ends at the button.
-const clubLinksRow = (target: Club, h: HtmlBuilder<Message>): ReadonlyArray<Html> => {
+const clubLinksRow = (target: Club, h: ApplicationViewBuilder): ReadonlyArray<Html> => {
   const links = target.links;
   if (links === undefined) return [];
   const networks = SOCIAL_NETWORKS.flatMap((network) => {
@@ -646,7 +646,7 @@ const clubLinksRow = (target: Club, h: HtmlBuilder<Message>): ReadonlyArray<Html
   ];
 };
 
-export const view = (target: Club, model: Model, h: HtmlBuilder<Message>): Html => {
+export const view = (target: Club, model: Model, h: ApplicationViewBuilder): Html => {
   const art = heroPhoto(target);
   const allTime = clubAllTimeStats(target);
   // TWO BANDS, the landing page’s rhythm (user call): the profile opens on a full-bleed DARK act — artwork, crest, achievements, commentary — and the black ENDS there. Everything from the calendar down is the data act, and it runs on the platform’s own paper. The switch does real work: the editorial half is a magazine spread you look at, the data half is a reference table you read, and the surface change tells you which mode you are in before you read a word. It also stops the club profile being the one dark island in an otherwise light platform.

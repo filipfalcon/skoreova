@@ -1,7 +1,8 @@
 import { Button, Select } from '@foldkit/ui';
 import { Match, Option, Record } from 'effect';
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import { type ApplicationViewBuilder, EditionGroupBinding } from '../composition';
 import domesticCupHeroPhoto from '../assets/competitions-hero/domestic-cup.jpg?photo';
 import firstLeagueHeroPhoto from '../assets/competitions-hero/first-league.jpg?photo';
 import secondLeagueHeroPhoto from '../assets/competitions-hero/second-league.jpg?photo';
@@ -29,7 +30,7 @@ import {
   formWindow,
 } from '../schedule';
 import type { SeasonShape } from '../schedule';
-import { EDITION_GROUP_ID, EditionRadioGroup } from '../radio-groups';
+import { EDITION_GROUP_ID } from '../radio-groups';
 import { getStyleXAttributes, getStyleXAttributesWith } from '../stylex-attributes';
 import type { StyleXStyle } from '../stylex-attributes';
 import { HERO_ART_SIZES, STANDINGS_CREST_SIZE, styles } from '../styles/competition-profile';
@@ -78,7 +79,11 @@ const HEADLINE_L_SLUGS: ReadonlyArray<string> = ['second-league', 'domestic-cup'
 const headlineTier = (competition: Competition): StyleXStyle =>
   HEADLINE_L_SLUGS.includes(competition.slug) ? styles.heroNameL : styles.heroNameXL;
 
-const profileHeader = (title: string, chips: ReadonlyArray<Html>, h: HtmlBuilder<Message>): Html =>
+const profileHeader = (
+  title: string,
+  chips: ReadonlyArray<Html>,
+  h: ApplicationViewBuilder,
+): Html =>
   h.div(
     [],
     [
@@ -93,10 +98,10 @@ const profileHeader = (title: string, chips: ReadonlyArray<Html>, h: HtmlBuilder
     ],
   );
 
-const honorChip = (text: string, h: HtmlBuilder<Message>): Html =>
+const honorChip = (text: string, h: ApplicationViewBuilder): Html =>
   h.span([...getStyleXAttributes(h, shared.display, styles.honorChip)], [text]);
 
-const mutedChip = (text: string, h: HtmlBuilder<Message>): Html =>
+const mutedChip = (text: string, h: ApplicationViewBuilder): Html =>
   h.span([...getStyleXAttributes(h, styles.mutedChip)], [text]);
 
 // The SEASON TIMELINE — the LiveSport device (user call: this instead of a
@@ -122,7 +127,7 @@ const STAGE_GAP = 0.18;
 const INK_STEP = 0.11;
 const INK_DURATION = 0.3;
 
-const seasonTimeline = (shape: SeasonShape, h: HtmlBuilder<Message>): Html => {
+const seasonTimeline = (shape: SeasonShape, h: ApplicationViewBuilder): Html => {
   const played = shape.played;
   // Each phase's starting offset in the season's running round count — the
   // walk that decides which pieces are already behind us.
@@ -285,7 +290,7 @@ const heroSubtitleParts = (competition: Competition): ReadonlyArray<string> =>
 // not. The spaces on either side are real text rather than margins on the
 // mark, which is what keeps those two phrases from running together when
 // the mark itself is hidden from the accessibility tree.
-const heroSubtitleLine = (competition: Competition, h: HtmlBuilder<Message>): Html =>
+const heroSubtitleLine = (competition: Competition, h: ApplicationViewBuilder): Html =>
   h.p(
     [...getStyleXAttributes(h, styles.heroSubtitle)],
     heroSubtitleParts(competition).flatMap((part, index) =>
@@ -316,7 +321,7 @@ const heroSubtitleLine = (competition: Competition, h: HtmlBuilder<Message>): Ht
 // text ▾ is a font-fallback lottery at this size. `color-scheme: dark` is
 // what makes the popup itself render dark — the option list is the one part
 // of this control no stylesheet here can reach.
-const seasonSelect = (competition: Competition, model: Model, h: HtmlBuilder<Message>): Html => {
+const seasonSelect = (competition: Competition, model: Model, h: ApplicationViewBuilder): Html => {
   const currentLabel = competition.editions.find((entry) => entry.isCurrent)?.label ?? '';
   const openLabel = Option.getOrElse(model.competitionEdition, () => currentLabel);
   return Select.view(
@@ -378,7 +383,7 @@ const competitionHero = (
   competition: Competition,
   heroArt: HeroArt,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const shape = competitionShape(competition);
   return h.div(
@@ -471,7 +476,7 @@ const STANDINGS_SECTION = 'Standings';
 // clicking it jumps to the block and leaves #standings in the address bar,
 // so the table is linkable. A real h2, so the section keeps its place in
 // the heading outline rather than being a bare link posing as one.
-const standingsHeading = (h: HtmlBuilder<Message>): Html =>
+const standingsHeading = (h: ApplicationViewBuilder): Html =>
   h.h2(
     [...getStyleXAttributes(h, styles.standingsHeading)],
     [clubChip(STANDINGS_SECTION, STANDINGS_ANCHOR, h)],
@@ -503,7 +508,7 @@ const FORM_WORD: { readonly [result: string]: string } = {
 // below the 3:1 a UI mark owes on cream, and it was never carrying meaning
 // the left-to-right order does not already give. The squares are drawing,
 // so the run is announced once as a sentence and the marks are hidden.
-const formStrip = (league: string, team: string, h: HtmlBuilder<Message>): Html => {
+const formStrip = (league: string, team: string, h: ApplicationViewBuilder): Html => {
   const results = formWindow(league, team, FORM_PLAYED, FORM_UPCOMING);
   return h.span(
     [
@@ -530,7 +535,7 @@ const formStrip = (league: string, team: string, h: HtmlBuilder<Message>): Html 
 const standingsPanel = (
   league: string,
   highlightTeam: Option.Option<string>,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const rows = standingsFor(league);
   // The split boundary is competition CONFIGURATION, not a row index typed
@@ -646,7 +651,7 @@ const standingsPanel = (
   );
 };
 
-const competitionStandingsPanel = (competition: Competition, h: HtmlBuilder<Message>): Html =>
+const competitionStandingsPanel = (competition: Competition, h: ApplicationViewBuilder): Html =>
   Match.value(competition.standings).pipe(
     Match.withReturnType<Html>(),
     Match.tagsExhaustive({
@@ -676,7 +681,7 @@ const competitionStandingsPanel = (competition: Competition, h: HtmlBuilder<Mess
     }),
   );
 
-const competitionFormatPanel = (competition: Competition, h: HtmlBuilder<Message>): Html =>
+const competitionFormatPanel = (competition: Competition, h: ApplicationViewBuilder): Html =>
   h.section(
     [...getStyleXAttributes(h, shared.panel, styles.panelBody)],
     [
@@ -699,7 +704,7 @@ const competitionFormatPanel = (competition: Competition, h: HtmlBuilder<Message
     ],
   );
 
-const competitionHistoryPanel = (competition: Competition, h: HtmlBuilder<Message>): Html =>
+const competitionHistoryPanel = (competition: Competition, h: ApplicationViewBuilder): Html =>
   h.section(
     [...getStyleXAttributes(h, shared.panel, styles.panelBody)],
     [
@@ -729,7 +734,7 @@ const competitionHistoryPanel = (competition: Competition, h: HtmlBuilder<Messag
 export const matchesPanel = (
   competition: Competition,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html =>
   Match.value(competition.standings).pipe(
     Match.withReturnType<Html>(),
@@ -744,7 +749,7 @@ const leagueMatchesPanel = (
   competition: Competition,
   league: string,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const rounds = leagueRounds(league);
   const total = rounds.length;
@@ -833,44 +838,44 @@ const leagueMatchesPanel = (
 const editionRadioGroup = (
   competition: Competition,
   model: Model,
-  h: HtmlBuilder<Message>,
+  h: ApplicationViewBuilder,
 ): Html => {
   const currentLabel = competition.editions.find((entry) => entry.isCurrent)?.label ?? '';
   const openLabel = Option.getOrElse(model.competitionEdition, () => currentLabel);
-  return h.submodel({
-    slotId: EDITION_GROUP_ID,
-    model: model.editionGroup,
-    view: EditionRadioGroup.view,
-    toParentMessage: (message) => Message.GotEditionGroupMessage({ message }),
-    viewInputs: {
-      selectedValue: Option.some(openLabel),
-      options: competition.editions.map((entry) => entry.label),
-      ariaLabel: 'Competition edition',
-      toView: ({ group, options }) =>
-        h.div(
-          [...group, ...getStyleXAttributes(h, styles.editionGroup)],
-          options.map((option) =>
-            h.div(
-              [
-                ...option.option,
-                ...getStyleXAttributes(
-                  h,
-                  styles.editionOption,
-                  option.isSelected ? styles.editionChecked : styles.editionRest,
-                ),
-              ],
-              [option.value],
+  return h.block(
+    EditionGroupBinding.embedView({
+      slotId: EDITION_GROUP_ID,
+      model: model.editionGroup,
+      viewInputs: {
+        selectedValue: Option.some(openLabel),
+        options: competition.editions.map((entry) => entry.label),
+        ariaLabel: 'Competition edition',
+        toView: ({ group, options }) =>
+          h.div(
+            [...group, ...getStyleXAttributes(h, styles.editionGroup)],
+            options.map((option) =>
+              h.div(
+                [
+                  ...option.option,
+                  ...getStyleXAttributes(
+                    h,
+                    styles.editionOption,
+                    option.isSelected ? styles.editionChecked : styles.editionRest,
+                  ),
+                ],
+                [option.value],
+              ),
             ),
           ),
-        ),
-    },
-  });
+      },
+    }),
+  );
 };
 
 // The archive BLOCK — the picker plus the heading that earns it a place at
 // the foot of the page. Under the hero the chips explained themselves by
 // position; closing the page they need saying what they are.
-const editionArchive = (competition: Competition, model: Model, h: HtmlBuilder<Message>): Html =>
+const editionArchive = (competition: Competition, model: Model, h: ApplicationViewBuilder): Html =>
   h.section(
     [...getStyleXAttributes(h, styles.archive)],
     [sectionLabel('Archive', h), editionRadioGroup(competition, model, h)],
@@ -878,7 +883,7 @@ const editionArchive = (competition: Competition, model: Model, h: HtmlBuilder<M
 
 // A finished edition’s card — the champion holds the stage until the full
 // per-season archive lands with the real data.
-const editionArchivePanel = (open: Edition, h: HtmlBuilder<Message>): Html =>
+const editionArchivePanel = (open: Edition, h: ApplicationViewBuilder): Html =>
   h.section(
     [...getStyleXAttributes(h, shared.panel, styles.panelBody)],
     [
@@ -891,7 +896,7 @@ const editionArchivePanel = (open: Edition, h: HtmlBuilder<Message>): Html =>
     ],
   );
 
-export const view = (competition: Competition, model: Model, h: HtmlBuilder<Message>): Html => {
+export const view = (competition: Competition, model: Model, h: ApplicationViewBuilder): Html => {
   const heroArt = competitionHeroArt[competition.slug];
   return h.div(
     [],

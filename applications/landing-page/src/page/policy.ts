@@ -1,8 +1,8 @@
-import type { Html, HtmlBuilder } from 'foldkit/html';
+import type { Html } from 'foldkit/html';
 
+import type { ApplicationViewBuilder } from '../composition';
 import { container } from '../container';
 import { getStyleXAttributes } from '../stylex-attributes';
-import type { Message } from '../message';
 import { homeRouter } from '../route';
 
 // One entry per measurement tool, in plain words. The claims mirror what the
@@ -29,7 +29,7 @@ const sections: ReadonlyArray<{ heading: string; body: string }> = [
  *
  * @param h The render frame's HTML builder.
  */
-export const view = (h: HtmlBuilder<Message>): Html =>
+export const view = (h: ApplicationViewBuilder): Html =>
   h.section(
     [h.Class('bg-paper pt-28 pb-16 text-ink md:pt-36 md:pb-24')],
     [

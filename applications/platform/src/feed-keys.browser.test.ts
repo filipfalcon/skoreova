@@ -1,8 +1,10 @@
-import { Runtime } from 'foldkit';
+import { Program, Runtime } from 'foldkit';
 import { expect, test, vi } from 'vite-plus/test';
 import { page } from 'vite-plus/test/browser';
 
-import { Model, init, routing, subscriptions, update, view } from './main';
+import { ApplicationBlock } from './block';
+import { layer } from './layer';
+import { routing } from './routing';
 
 // Each feed block is keyed by its instance key, so the patcher treats blocks
 // as instances rather than positions. Without the key, unpinning the first
@@ -27,12 +29,9 @@ test('unpinning a feed block leaves the blocks after it in their own elements', 
 
   try {
     Runtime.run(
-      Runtime.makeApplication({
-        Model,
-        init,
-        update,
-        view,
-        subscriptions,
+      Program.make({
+        block: ApplicationBlock,
+        layer,
         container: root,
         routing,
       }),
